@@ -34,5 +34,5 @@ week,entry_date,symbol,sector,style,signal_price,momentum_rank,momentum_score,st
 2026-W48,2026-11-27,RAYMOND,Industrials,BREAKOUT,1278.6,15,96.0,open,2026-11-30,1286.9,next_open,0.08,,,
 2026-W48,2026-11-27,AJMERA,-,BREAKOUT,160.48,32,93.6,open,2026-11-30,160.5,next_open,0.08,,,
 2026-W48,2026-11-27,RATNAVEER,Basic Materials,BREAKOUT,398.3,39,92.6,open,2026-11-30,401.0,next_open,0.08,,,
-2026-W49,2026-12-04,AARTIPHARM,Healthcare,BREAKOUT,1119.5,20,95.9,open,,,,0.08,,,
-2026-W49,2026-12-04,UTTAMSUGAR,Consumer Defensive,BREAKOUT,405.1,30,93.9,open,,,,0.08,,,
+2026-W49,2026-12-04,AARTIPHARM,Healthcare,BREAKOUT,1119.5,20,95.9,open,2026-12-07,1134.0,next_open,0.08,,,
+2026-W49,2026-12-04,UTTAMSUGAR,Consumer Defensive,BREAKOUT,405.1,30,93.9,open,2026-12-07,410.0,next_open,0.08,,,
