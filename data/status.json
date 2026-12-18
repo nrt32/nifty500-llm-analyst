@@ -1,9 +1,9 @@
 {
-  "date": "2026-12-17",
-  "universe_refreshed": false,
-  "price_source": "yahoo",
+  "date": "2026-12-18",
+  "universe_refreshed": true,
+  "price_source": "bhavcopy",
   "repaired": [],
-  "history_rows": 468516,
+  "history_rows": 471319,
   "liquid_universe": 1059,
   "ledger_settled": 0,
   "ledger_stopped": 0
