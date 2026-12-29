@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "universe_refreshed": true,
   "price_source": "bhavcopy",
   "repaired": [],
-  "history_rows": 488238,
-  "liquid_universe": 1065,
-  "ledger_settled": 3,
+  "history_rows": 491071,
+  "liquid_universe": 1064,
+  "ledger_settled": 0,
   "ledger_stopped": 0
 }
