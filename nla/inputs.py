@@ -57,7 +57,7 @@ def refresh_fundamentals(symbol: str) -> dict:
 
 
 def yahoo_profile(symbol: str) -> dict:
-    """Name, sector, debt and latest-quarter growth. Covers stocks Tickertape does not list."""
+    """Name, sector, debt, latest-quarter growth, price-to-book and beta. Covers stocks Tickertape does not list."""
     import yfinance as yf
 
     try:
@@ -74,6 +74,10 @@ def summarise_yahoo(info: dict) -> dict:
     for key, label in (("revenueGrowth", "latest_quarter_revenue_growth_yoy_pct"), ("earningsGrowth", "latest_quarter_profit_growth_yoy_pct")):
         if isinstance(info.get(key), (int, float)):
             out[label] = _pct(info[key])
+    # Tickertape has these too, but it refuses requests from GitHub's servers.
+    for key, label in (("priceToBook", "price_to_book"), ("beta", "beta")):
+        if isinstance(info.get(key), (int, float)):
+            out[label] = round(info[key], 2)
     return out
 
 

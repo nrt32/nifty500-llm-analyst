@@ -180,6 +180,10 @@ class Inputs(unittest.TestCase):
             self.assertIn(name, packet["missing_data"])
         self.assertNotIn("NaN", json.dumps(packet))
 
+    def test_yahoo_units_and_gaps(self):
+        info = {"debtToEquity": 23.05, "earningsGrowth": -0.568, "priceToBook": 7.123, "beta": None}
+        self.assertEqual(inputs.summarise_yahoo(info), {"debt_to_equity": 0.23, "latest_quarter_profit_growth_yoy_pct": -56.8, "price_to_book": 7.12})
+
     def test_similar_company_is_never_used(self):
         resp = mock.Mock()
         resp.json.return_value = {"success": True, "data": {"stocks": [{"type": "stock", "ticker": "OTHER", "match": "PARTIAL"}]}}
