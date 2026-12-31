@@ -30,24 +30,41 @@ class Committee(unittest.TestCase):
         self.assertEqual(entry.decide(scored(60), scored(40))[:2], ("REJECTED", 50))
 
     def test_unusable_scores(self):
-        for text in ("sorry", '{"reason":"x"}', '{"score":"high"}', '{"score":101}', '{"score":true}', '{"score":NaN}', '{"score":[60]}'):
-            self.assertIsNone(entry._parse_score(text), text)
-        self.assertEqual(entry._parse_score('```json\n{"score": 61.6, "reason": "ok"}\n```')["score"], 62)
+        def rows(*r):
+            return json.dumps({"scores": [{"symbol": s, "reason": "r", "score": v} for s, v in r]})
 
-    def test_everyone_is_rescored_when_the_model_changes(self):
+        for text in ("sorry", '{"scores": 5}', rows(("A", 60)), rows(("A", 60), ("C", 5)), rows(("A", 60), ("A", 60), ("B", 5)), rows(("A", 60), ("B", 101)), rows(("A", 60), ("B", True)), rows(("A", 60), ("B", "high"))):
+            self.assertIsNone(entry._parse_scores(text, ["A", "B"]), text)
+        self.assertEqual(entry._parse_scores(rows(("B", 40), ("A", 60)), ["A", "B"])["A"]["score"], 60)
+
+    def run_scoring(self, model_for_call, fail=lambda n, only: False):
         calls = []
 
         def fake(prompt, accept=None, only=None):
             calls.append(only)
-            if only == ("p", "old") and len(calls) > 2:
+            if fail(len(calls), only):
                 raise llm_client.LLMUnavailable("quota")
-            llm_client.last_model = only or ("p", "old" if len(calls) == 1 else "new")
-            return '{"score": 60, "reason": "r"}'
+            llm_client.last_model = only or ("p", model_for_call(len(calls)))
+            symbols = sorted("AB", key=lambda s: prompt.index(f'"symbol":"{s}"'))
+            # The first stock listed gets a 10 point bonus, to imitate position bias.
+            return json.dumps({"scores": [{"symbol": s, "reason": "r", "score": 60 + 10 * (i == 0)} for i, s in enumerate(symbols)]})
 
         with mock.patch.object(llm_client, "complete", fake):
-            out = entry.score_all([{"symbol": "A"}, {"symbol": "B"}])
+            return entry.score_all([{"symbol": "A"}, {"symbol": "B"}]), calls
+
+    def test_position_bias_cancels_out(self):
+        out, calls = self.run_scoring(lambda n: "m")
+        self.assertEqual([s["bull"]["score"] for s in out], [65, 65])
+        self.assertEqual(len(calls), 4)
+
+    def test_everyone_is_rescored_when_the_model_changes(self):
+        out, calls = self.run_scoring(lambda n: "old" if n == 1 else "new", fail=lambda n, only: only == ("p", "old"))
         self.assertEqual({s[k]["model"] for s in out for k in ("bull", "bear")}, {("p", "new")})
         self.assertEqual(calls[-4:], [("p", "new")] * 4)
+
+    def test_failed_side_leaves_no_score(self):
+        out, _ = self.run_scoring(lambda n: "m", fail=lambda n, only: n >= 4)
+        self.assertEqual([s["bear"]["score"] for s in out], [None, None])
 
 
 class LLMClient(unittest.TestCase):

@@ -52,7 +52,7 @@ import json
 
 def side_score(result: dict, side: str) -> str:
     score = result[side]["score"]
-    return "failed" if score is None else str(score)
+    return "failed" if score is None else f"{score:g}"
 
 
 def _missing_text(result: dict) -> str:
@@ -76,7 +76,7 @@ def render_committee(results: list[dict], gated: int) -> list[str]:
         "Candidates must first pass a hard technical gate (uptrend above EMA50/200, RSI 45-78, "
         "extension <=15% over EMA21, plus a BREAKOUT or PULLBACK trigger). Survivors face a two-agent debate: "
         "a Bull looks for reasons to buy and a Bear for reasons not to, and both score the same question from 0 to 100 "
-        "(50 = no edge over the Nifty 500, 70 = likely to beat it). Stocks averaging above 50 are ranked, and at most the "
+        "(50 = no edge over the Nifty 500, 70 = likely to beat it), comparing all the week's stocks side by side. Stocks averaging above 50 are ranked, and at most the "
         f"best {entry.MAX_NEW_PER_WEEK} are bought.",
         "",
         f"Debated {len(results)} of {gated} gate-passers. Outcomes: **{included} approved**, "
@@ -91,7 +91,7 @@ def render_committee(results: list[dict], gated: int) -> list[str]:
 
         def side(side_name: str) -> str:
             score = r[side_name]["score"]
-            return "-" if score is None else str(score)
+            return "-" if score is None else f"{score:g}"
 
         lines.append(
             f"| {r['symbol']} | {r['sector']} | {d['rsi']} | {d['ext_pct']} | {d['vol_ratio']} "

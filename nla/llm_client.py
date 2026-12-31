@@ -103,7 +103,7 @@ def _parse_cli_events(stdout: str) -> tuple[str, str]:
     return "".join(text), error
 
 
-def _call_opencode_cli(prompt: str, timeout: int = 90, models: list[str] | None = None) -> str:
+def _call_opencode_cli(prompt: str, timeout: int = 120, models: list[str] | None = None) -> str:
     """Free models through the real OpenCode client, which the free tier requires."""
     global _free_quota_exhausted
     if _free_quota_exhausted:
@@ -136,7 +136,7 @@ def _call_opencode_cli(prompt: str, timeout: int = 90, models: list[str] | None 
     raise LLMUnavailable("; ".join(errors) or "no free OpenCode models listed")
 
 
-def _call_gemini(prompt: str, timeout: int = 60, models: list[str] | None = None) -> str:
+def _call_gemini(prompt: str, timeout: int = 120, models: list[str] | None = None) -> str:
     if not GEMINI_API_KEY:
         raise LLMUnavailable("GEMINI_API_KEY not set")
     errors: list[str] = []
