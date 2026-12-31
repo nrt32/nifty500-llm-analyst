@@ -4,6 +4,7 @@ import pandas as pd
 
 from nla import ledger as ledger_store
 from nla.config import PRICE_DIR
+from nla.corporate import factor_between, load_adjustments
 
 TRAIL_FLOOR_PCT = 0.10
 TRAIL_CAP_PCT = 0.20
@@ -60,6 +61,7 @@ def run_exit_checks(target_date: str, price_dir=None) -> dict[str, int]:
 
     Replaying from entry means a failed or skipped daily run never loses a stop:
     the exit is recorded on the day, and at the price, it really happened.
+    Prices after a split are restated in entry-day share terms, so exit_price compares directly with exec_price.
     """
     price_dir = Path(price_dir) if price_dir else Path(PRICE_DIR)
     counts = {"initial_stop": 0, "trailing_stop": 0, "trend_break": 0, "time_stop": 0}
@@ -81,11 +83,16 @@ def run_exit_checks(target_date: str, price_dir=None) -> dict[str, int]:
     if not frames:
         return {"exited": 0, **counts}
     bars_by_symbol = {s: g.sort_values("session") for s, g in pd.concat(frames, ignore_index=True).groupby("symbol")}
+    adjustments = load_adjustments()
     for idx, row in open_rows.iterrows():
         bars = bars_by_symbol.get(str(row["symbol"]))
         if bars is None:
             continue
         bars = bars[bars["session"] >= str(row["exec_date"])].reset_index(drop=True)
+        factors = [factor_between(str(row["symbol"]), str(row["exec_date"]), s, adjustments) for s in bars["session"]]
+        for column in ("open", "low", "close"):
+            if column in bars.columns:
+                bars[column] = bars[column].astype(float) / factors
         for i, bar in bars.iterrows():
             hit = _exit_for_session(row, bar, bars["close"].iloc[: i + 1].dropna())
             if hit:

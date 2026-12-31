@@ -11,7 +11,7 @@ from nla.engine import evaluate
 from nla.events import detect_events
 from nla.factors import momentum_ranks
 from nla.history import load_close_history, refresh_from_daily
-from nla.ledger import ledger_stats, log_tranche
+from nla.ledger import apply_portfolio_limits, ledger_stats, load_ledger, log_tranche
 from nla.report import write_report
 from nla.sector import cycle_stage_label, load_sector_map, register_pending_symbols, relative_strength
 from nla.site import build_site
@@ -119,8 +119,9 @@ def render_screen(
         "## This Week's Action Summary",
         "",
     ]
+    skipped = scan_stats.get("skipped") or {}
     if added > 0 and included:
-        names = ", ".join(r["symbol"] for r in included)
+        names = ", ".join(scan_stats.get("logged") or [r["symbol"] for r in included])
         lines += [
             f"**{added} new paper entries logged this week: {names}.**",
             "If replicating manually: buy at the NEXT trading session's open (not Friday's close), "
@@ -132,6 +133,8 @@ def render_screen(
             f"**LLM review failed for {unreviewed_n} of {len(committee)} candidates, so they were not bought.** "
             "This is a system fault, not a verdict on the stocks. Re-run the weekly workflow once the LLM works.",
         ]
+    elif skipped and included:
+        lines += ["**No new entries were added to the paper portfolio this week:** every approved stock hit a portfolio limit."]
     else:
         lines += [
             "**No new entries were added to the paper portfolio this week.** That is a deliberate outcome, not an error.",
@@ -141,6 +144,8 @@ def render_screen(
             lines.append(
                 f"Of {len(committee)} gate-passing candidates debated: {len(included)} included, {rejected_n} rejected."
             )
+    if skipped:
+        lines += ["", "**Approved but not bought (portfolio limits):** " + "; ".join(f"{s} - {why}" for s, why in skipped.items()) + "."]
     if scan_stats.get("fail_counts"):
         fc = ", ".join(f"{k}: {v}" for k, v in sorted(scan_stats["fail_counts"].items(), key=lambda kv: -kv[1]))
         lines += [
@@ -318,7 +323,9 @@ def _run(slug: str) -> None:
         quality_map = dict(zip(qdf["symbol"], qdf["quality_score"]))
     except Exception:
         quality_map = {}
-    committee, gated, scan_stats = entry.run_committee(mom, hist, smap, fundamentals, slug)
+    ledger = load_ledger()
+    held = set(ledger.loc[ledger["status"] == "open", "symbol"].astype(str))
+    committee, gated, scan_stats = entry.run_committee(mom, hist, smap, fundamentals, slug, held=held)
     recs = evaluate(mom.copy(), pd.DataFrame(), smap, hist=hist, rs=rs, memos={}, fundamentals=fundamentals, quality_map=quality_map)
     last_date = str(hist["date"].max())
     prices_last = hist[hist["date"].astype(str) == last_date].set_index("symbol")["close"]
@@ -342,6 +349,9 @@ def _run(slug: str) -> None:
                 "stop_pct": stop_pct_from_vol(vol),
             }
         )
+    entries, skipped = apply_portfolio_limits(entries, ledger)
+    scan_stats["skipped"] = skipped
+    scan_stats["logged"] = [e["symbol"] for e in entries]
     try:
         added, _created = log_tranche(slug, last_date, entries)
     except Exception as exc:

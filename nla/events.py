@@ -1,6 +1,7 @@
 import pandas as pd
 
 from nla.config import PRICE_DIR
+from nla.corporate import adjust_volume
 
 
 def detect_events(lookback_files: int = 22, high_tol: float = 0.02, vol_mult: float = 3.0) -> pd.DataFrame:
@@ -10,7 +11,7 @@ def detect_events(lookback_files: int = 22, high_tol: float = 0.02, vol_mult: fl
     vol_frames: list[pd.DataFrame] = []
     for path in paths[:-1]:
         try:
-            df = pd.read_parquet(path, columns=["symbol", "volume"])
+            df = adjust_volume(pd.read_parquet(path, columns=["symbol", "volume"]), path.stem)
         except Exception:
             continue
         frames_ok = df[df["volume"] > 0]

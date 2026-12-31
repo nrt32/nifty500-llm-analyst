@@ -10,6 +10,7 @@ import pandas as pd
 import yfinance as yf
 
 from nla.config import DATA_DIR, PRICE_DIR
+from nla.corporate import adjust_history
 from nla.universe import load_active_symbols
 
 HISTORY_DIR = DATA_DIR / "history"
@@ -55,6 +56,18 @@ def _fetch_yahoo_closes(symbols: list[str], period: str = "1y") -> pd.DataFrame:
     return combined[COLUMNS]
 
 
+def drop_non_sessions(history: pd.DataFrame) -> pd.DataFrame:
+    """Remove dates where nearly every close repeats the previous day: market holidays filled in by a source."""
+    if history.empty:
+        return history
+    ordered = history.sort_values(["symbol", "date"])
+    previous = ordered.groupby("symbol")["close"].shift()
+    has_previous = previous.notna()
+    repeated = (ordered["close"] == previous)[has_previous].groupby(ordered["date"][has_previous]).agg(["mean", "size"])
+    fake = set(repeated.index[(repeated["mean"] > 0.9) & (repeated["size"] >= 100)])
+    return history[~history["date"].isin(fake)].reset_index(drop=True) if fake else history
+
+
 def bootstrap(symbols: list[str] | None = None, period: str = "1y") -> pd.DataFrame:
     HISTORY_DIR.mkdir(parents=True, exist_ok=True)
     fresh = _fetch_yahoo_closes(symbols or load_active_symbols(), period)
@@ -67,6 +80,7 @@ def bootstrap(symbols: list[str] | None = None, period: str = "1y") -> pd.DataFr
             .sort_values(["symbol", "date"])
             .reset_index(drop=True)
         )
+    history = drop_non_sessions(history)
     if not history.empty:
         history.to_parquet(CLOSE_PARQUET, index=False)
     return history
@@ -99,14 +113,16 @@ def refresh_from_daily(history: pd.DataFrame | None = None) -> pd.DataFrame:
         .sort_values(["symbol", "date"])
         .reset_index(drop=True)
     )
+    combined = drop_non_sessions(combined)
     combined.to_parquet(CLOSE_PARQUET, index=False)
     return combined
 
 
 def load_close_history() -> pd.DataFrame:
+    """Closes adjusted for splits and bonuses; the file on disk keeps the raw prices."""
     if not CLOSE_PARQUET.exists():
         raise FileNotFoundError(f"close history missing: {CLOSE_PARQUET} - run python -m nla.history first")
-    return pd.read_parquet(CLOSE_PARQUET)
+    return adjust_history(pd.read_parquet(CLOSE_PARQUET))
 
 
 def main(argv: list[str] | None = None) -> int:

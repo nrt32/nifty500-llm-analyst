@@ -4,6 +4,7 @@ import pandas as pd
 
 from nla import llm_client
 from nla.config import PRICE_DIR
+from nla.corporate import adjust_volume
 from nla.memos import _packet
 
 EXTENSION_CAP = 0.15
@@ -38,7 +39,7 @@ def _volume_ratio(symbol: str, price_dir=PRICE_DIR) -> float | None:
     vols: list[float] = []
     for p in paths[:-1]:
         try:
-            df = pd.read_parquet(p, columns=["symbol", "volume"])
+            df = adjust_volume(pd.read_parquet(p, columns=["symbol", "volume"]), p.stem)
         except Exception:
             continue
         row = df[df["symbol"] == symbol]
@@ -153,7 +154,7 @@ def judge(bull: dict, bear: dict) -> tuple[str, str]:
     return "INCLUDED", f"included despite bear note: {bear['reason']}"
 
 
-def run_committee(mom: pd.DataFrame, hist: pd.DataFrame, smap: pd.DataFrame, fundamentals: dict[str, dict], week: str) -> tuple[list[dict], int, dict]:
+def run_committee(mom: pd.DataFrame, hist: pd.DataFrame, smap: pd.DataFrame, fundamentals: dict[str, dict], week: str, held: set[str] = frozenset()) -> tuple[list[dict], int, dict]:
     sym_sector = dict(zip(smap["symbol"].astype(str), smap["sector"].astype(str)))
     candidates = []
     fail_counts: dict[str, int] = {}
@@ -161,6 +162,8 @@ def run_committee(mom: pd.DataFrame, hist: pd.DataFrame, smap: pd.DataFrame, fun
     scanned = 0
     for _, row in mom.head(40).iterrows():
         symbol = str(row["symbol"])
+        if symbol in held:
+            continue
         scanned += 1
         vr = _volume_ratio(symbol)
         gate = technical_gate(hist, symbol, vr)

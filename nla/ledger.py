@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 
 from nla.config import DATA_DIR
+from nla.engine import MAX_POSITIONS, MAX_SECTOR_PCT
 
 LEDGER_DIR = DATA_DIR / "ledger"
 LEDGER_CSV = LEDGER_DIR / "paper_ledger.csv"
@@ -28,6 +29,9 @@ LEDGER_COLUMNS = [
 
 # Forced to object dtype: an all-empty column loads as float64, and pandas 3 refuses to store text in it.
 TEXT_COLUMNS = ["week", "entry_date", "symbol", "sector", "style", "status", "exec_date", "exec_basis", "exit_date", "exit_reason"]
+
+# Positions are equal-sized on paper, so a 30% sector cap means 30% of the 20 slots.
+MAX_PER_SECTOR = int(MAX_POSITIONS * MAX_SECTOR_PCT / 100)
 
 DEFAULT_TOP_N = 20
 
@@ -80,6 +84,29 @@ def log_tranche(
     LEDGER_DIR.mkdir(parents=True, exist_ok=True)
     combined.to_csv(LEDGER_CSV, index=False)
     return len(rows), True
+
+
+def apply_portfolio_limits(entries: list[dict], ledger: pd.DataFrame) -> tuple[list[dict], dict[str, str]]:
+    """Keep entries that fit the portfolio, best momentum first. Returns (kept, {symbol: why it was skipped})."""
+    held = ledger[ledger["status"] == "open"]
+    symbols = set(held["symbol"].astype(str))
+    sectors = held["sector"].fillna("-").astype(str).value_counts().to_dict()
+    kept: list[dict] = []
+    skipped: dict[str, str] = {}
+    for e in sorted(entries, key=lambda e: -float(e.get("momentum_score", 0.0))):
+        sector = str(e.get("sector", "-"))
+        if e["symbol"] in symbols:
+            skipped[e["symbol"]] = "already held"
+        elif len(symbols) >= MAX_POSITIONS:
+            skipped[e["symbol"]] = f"portfolio full ({MAX_POSITIONS} positions)"
+        elif sectors.get(sector, 0) >= MAX_PER_SECTOR:
+            name = "stocks with no known sector" if sector == "-" else sector
+            skipped[e["symbol"]] = f"sector full ({MAX_PER_SECTOR} in {name})"
+        else:
+            kept.append(e)
+            symbols.add(e["symbol"])
+            sectors[sector] = sectors.get(sector, 0) + 1
+    return kept, skipped
 
 
 def ledger_stats() -> dict[str, int]:

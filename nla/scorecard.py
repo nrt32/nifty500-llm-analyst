@@ -20,6 +20,7 @@ def build_scorecard(as_of: str) -> pd.DataFrame:
 
     Closed trades are scored at their recorded exit price; the benchmark covers the same days for each trade.
     """
+    from nla.corporate import factor_between, load_adjustments
     from nla.history import load_close_history
     from nla.universe import load_active_symbols
 
@@ -41,6 +42,8 @@ def build_scorecard(as_of: str) -> pd.DataFrame:
             return None
         return float((bench.loc[end] / bench.loc[start] - 1).mean()) * 100
 
+    adjustments = load_adjustments()
+    newest = str(hist["date"].max())
     rows = []
     for week, tranche in ledger.groupby("week"):
         signal, executed, benchmark, sessions = [], [], [], []
@@ -56,10 +59,12 @@ def build_scorecard(as_of: str) -> pd.DataFrame:
                 closed += 1
                 price = float(r["exit_price"])
             elif end > exec_day and not series.empty:
-                price = float(series.iloc[-1])
+                # History is in today's share terms; the ledger is in entry-day terms.
+                price = float(series.iloc[-1]) / factor_between(r["symbol"], exec_day, newest, adjustments)
             else:
                 continue
-            signal.append((price / float(r["signal_price"]) - 1) * 100)
+            signal_price = float(r["signal_price"]) * factor_between(r["symbol"], str(r["entry_date"]), exec_day, adjustments)
+            signal.append((price / signal_price - 1) * 100)
             executed.append((price / float(r["exec_price"]) - 1) * 100)
             sessions.append(int(((closes.index > exec_day) & (closes.index <= end)).sum()))
             b = bench_return(exec_day, end)

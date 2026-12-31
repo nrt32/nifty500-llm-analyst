@@ -47,6 +47,8 @@ If every provider fails for a candidate it is marked `UNREVIEWED` and **never bo
 
 **Entry committee** (`nla/entry.py`): candidates from the weekly screen must first pass a hard technical gate - uptrend above EMA50/200, RSI(14) 45-78, extension <=15% over EMA21, plus a real trigger: either a volume-confirmed BREAKOUT (>=98% of 52-week high on >=1.5x median volume) or a PULLBACK resumption (EMA20 touch within 5 sessions while above it, uptrend intact). Survivors face a **two-agent debate**: a Bull researcher argues for inclusion, a Bear researcher argues to exclude - same packet, opposing mandates, JSON verdicts. A deterministic judge rules: consensus includes, bull-rejection kills, and strong bear veto (>=65) rejects outright - no human queue in trial mode, the system decides.
 
+**Portfolio limits** (`apply_portfolio_limits()` in `nla/ledger.py`): at most 20 open positions, at most 6 per sector (30%), and never a stock already held. Approved stocks that do not fit are listed in the weekly report.
+
 **Layered exits** (`nla/exits.py`, checked daily): initial volatility stop (intraday low) -> chandelier-style trailing stop off the high-water close (close-confirmed) -> trend break (two consecutive closes under EMA50) -> time stop (flat after 40 sessions).
 
 ## Score engine & risk rules
@@ -63,6 +65,10 @@ If every provider fails for a candidate it is marked `UNREVIEWED` and **never bo
 | `backfill` | manual | manual | repair a date range (`start`/`end` dispatch inputs) |
 
 Scheduled runs may be delayed minutes–hours by GitHub; daily commits also keep the scheduler alive past GitHub's 60-day inactivity cutoff.
+
+## Splits, bonuses and holidays
+
+Prices on disk are raw. The daily run records corporate actions in `data/reference/price_adjustments.csv` (opening price 30%+ below the previous close, or 13%+ if Yahoo also lists a split) and history is adjusted when read. Edit that file to correct an event; a factor of 1 ignores it. Ledger prices are always in entry-day share terms. Days that merely repeat the previous session are treated as holidays and dropped.
 
 ## Universe selection
 

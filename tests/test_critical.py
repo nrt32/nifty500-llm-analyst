@@ -8,7 +8,7 @@ from unittest import mock
 
 import pandas as pd
 
-from nla import entry, exits, ingest, ledger, llm_client, models, scorecard, universe
+from nla import corporate, entry, exits, history, ingest, ledger, llm_client, models, scorecard, universe
 
 OK = '{"verdict":"%s","conviction":%d,"reason":"r"}'
 
@@ -132,7 +132,78 @@ class Exits(LedgerCase):
         self.assertEqual(exits.run_exit_checks("2026-01-05", self.dir)["exited"], 0)
 
 
-class Scorecard(LedgerCase):
+class SplitCase(LedgerCase):
+    def setUp(self):
+        super().setUp()
+        p = mock.patch.object(corporate, "ADJUSTMENTS_CSV", self.dir / "adj.csv")
+        p.start()
+        self.addCleanup(p.stop)
+
+    def split(self, day="2026-01-06", factor=0.5):
+        pd.DataFrame([{"symbol": "AAA", "ex_date": day, "factor": factor, "source": "t"}]).to_csv(corporate.ADJUSTMENTS_CSV, index=False)
+
+
+class Splits(SplitCase):
+    def test_split_does_not_trigger_stop_but_later_fall_does(self):
+        self.write_ledger()
+        self.split()
+        self.bar("2026-01-05", 100, 99, 101)
+        self.bar("2026-01-06", 50, 49, 51)
+        self.assertEqual(exits.run_exit_checks("2026-01-06", self.dir)["exited"], 0)
+        self.bar("2026-01-07", 47, 45, 46)
+        exits.run_exit_checks("2026-01-07", self.dir)
+        self.assertEqual(ledger.load_ledger().iloc[0].exit_price, 92)
+
+    def test_history_adjusted_once_and_only_if_jump_is_present(self):
+        self.split()
+        raw = pd.DataFrame({"symbol": "AAA", "date": ["2026-01-05", "2026-01-06"], "close": [100, 51]})
+        self.assertEqual(list(corporate.adjust_history(raw).close), [50, 51])
+        done = raw.assign(close=[50.0, 51.0])
+        self.assertEqual(list(corporate.adjust_history(done).close), [50, 51])
+
+    def test_detection(self):
+        def row(symbol, open_, prev):
+            return {"symbol": symbol, "open": open_, "prev_close": prev, "close": open_, "volume": 100}
+
+        pd.DataFrame([row("SPLIT", 50.2, 100), row("CRASH", 80, 100), row("BONUS", 80, 100), row("CALM", 99, 100)]).to_parquet(self.dir / "2026-01-06.parquet")
+        with mock.patch.object(corporate, "PRICE_DIR", self.dir), mock.patch.object(corporate, "_yahoo_lists_split", side_effect=lambda s, d: s == "BONUS"):
+            self.assertEqual(len(corporate.detect_adjustments()), 2)
+            self.assertEqual(corporate.detect_adjustments(), [])
+        found = corporate.load_adjustments().set_index("symbol")["factor"].to_dict()
+        self.assertEqual(found, {"SPLIT": 0.5, "BONUS": 0.8})
+        volume = corporate.adjust_volume(pd.DataFrame({"symbol": ["SPLIT", "CALM"], "volume": [100, 100]}), "2026-01-05").volume
+        self.assertEqual(list(volume), [200, 100])
+
+
+class Holidays(unittest.TestCase):
+    def test_repeated_day_is_dropped(self):
+        rows = [{"symbol": f"S{i}", "date": date(2026, 1, d), "close": i + (0 if d == 3 else d - 1 if d == 2 else d)} for i in range(1, 121) for d in (1, 2, 4)]
+        repeat = [{"symbol": f"S{i}", "date": date(2026, 1, 5), "close": i + 4} for i in range(1, 121)]
+        out = history.drop_non_sessions(pd.DataFrame(rows + repeat))
+        self.assertNotIn(date(2026, 1, 5), set(out.date))
+        self.assertIn(date(2026, 1, 4), set(out.date))
+
+
+class PortfolioLimits(unittest.TestCase):
+    def test_limits(self):
+        held = pd.DataFrame([{"symbol": f"H{i}", "sector": "Tech" if i < 5 else f"S{i}", "status": "open"} for i in range(18)] + [{"symbol": "OLD", "sector": "Tech", "status": "stopped"}])
+        new = [{"symbol": s, "sector": sec, "momentum_score": m} for s, sec, m in (("LOW", "X", 1), ("H1", "Tech", 99), ("T1", "Tech", 98), ("T2", "Tech", 97), ("OLD", "Y", 96))]
+        kept, skipped = ledger.apply_portfolio_limits(new, held)
+        self.assertEqual([e["symbol"] for e in kept], ["T1", "OLD"])
+        self.assertEqual(set(skipped), {"H1", "T2", "LOW"})
+        self.assertIn("sector full", skipped["T2"])
+        self.assertIn("portfolio full", skipped["LOW"])
+
+
+class Scorecard(SplitCase):
+    def test_open_trade_across_split(self):
+        self.write_ledger()
+        self.split(day="2026-01-07")
+        hist = pd.DataFrame([{"symbol": "AAA", "date": d, "close": c} for d, c in (("2026-01-05", 50), ("2026-01-07", 55))])
+        with mock.patch("nla.history.load_close_history", return_value=hist), mock.patch("nla.universe.load_active_symbols", return_value=["AAA"]):
+            row = scorecard.build_scorecard("2026-01-31").iloc[0]
+        self.assertEqual(row.exec_ret_pct, 10)
+
     def test_closed_trade_uses_exit_price_and_all_months_count(self):
         self.write_ledger(status="stopped", exit_date="2026-01-06", exit_price=92)
         days = ["2026-01-05", "2026-01-06", "2026-02-27"]

@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 import pandas as pd
 
 from nla.config import DATA_DIR, REPORTS_DIR, UNIVERSE_CSV, UNIVERSE_MODE, UNIVERSE_SIZE
+from nla.corporate import detect_adjustments
 from nla.history import CLOSE_PARQUET, refresh_from_daily
 from nla.ingest import day_path, update_day
 from nla.exits import run_exit_checks
@@ -98,6 +99,11 @@ def main() -> int:
     price_source = update_day(target)
     repaired = repair_recent()
     errors: list[str] = []
+    adjustments: list[str] = []
+    try:
+        adjustments = detect_adjustments(last_files=REPAIR_WINDOW_DAYS)
+    except Exception as exc:
+        errors.append(_log_error("split detection", exc))
     history_rows: int | None = None
     if CLOSE_PARQUET.exists():
         try:
@@ -129,6 +135,7 @@ def main() -> int:
         "liquid_universe": liquid_n,
         "ledger_settled": ledger_settled,
         "ledger_stopped": ledger_stopped,
+        "price_adjustments": adjustments,
         "errors": errors,
     }
     (DATA_DIR / "status.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
