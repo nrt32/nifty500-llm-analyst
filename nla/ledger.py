@@ -26,19 +26,21 @@ LEDGER_COLUMNS = [
     "exit_reason",
 ]
 
+# Forced to object dtype: an all-empty column loads as float64, and pandas 3 refuses to store text in it.
+TEXT_COLUMNS = ["week", "entry_date", "symbol", "sector", "style", "status", "exec_date", "exec_basis", "exit_date", "exit_reason"]
+
 DEFAULT_TOP_N = 20
 
 
 def load_ledger() -> pd.DataFrame:
     if not Path(LEDGER_CSV).exists():
         return pd.DataFrame(columns=LEDGER_COLUMNS)
-    try:
-        df = pd.read_csv(LEDGER_CSV)
-    except Exception:
-        return pd.DataFrame(columns=LEDGER_COLUMNS)
+    # Let a corrupt file raise: treating it as empty would make the next write wipe the ledger.
+    df = pd.read_csv(LEDGER_CSV)
     if "signal_price" not in df.columns and "entry_price" in df.columns:
         df = df.rename(columns={"entry_price": "signal_price"})
-    return df.reindex(columns=LEDGER_COLUMNS)
+    df = df.reindex(columns=LEDGER_COLUMNS)
+    return df.astype({c: "object" for c in TEXT_COLUMNS})
 
 
 def log_tranche(
@@ -114,8 +116,6 @@ def settle_pending_entries(target_date: str, price_dir=None) -> int:
         p.stem for p in price_dir.glob("*.parquet") if len(p.stem) == 10 and p.stem[4] == "-" and p.stem[7] == "-"
     )
     settled_count = 0
-    ledger["exec_date"] = ledger["exec_date"].astype("object")
-    ledger["exec_basis"] = ledger["exec_basis"].astype("object")
     for idx, row in ledger[mask].iterrows():
         entry = str(row["entry_date"])
         future = [d for d in sessions if d > entry]

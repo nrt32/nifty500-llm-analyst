@@ -37,7 +37,13 @@ announcements ┘            sector relative strength     sector-cycle stage
 
 ## LLM analyst layer
 
-Two keyless/free providers in a failover chain (`nla/llm_client.py`): opencode Zen primary (no auth needed, free-model pool with automatic skip of dead/overloaded models), Gemini `flash-latest` fallback (auto-adopts the API's suggested model when one retires).
+Failover chain (`nla/llm_client.py`):
+
+1. **Paid OpenCode model over the API** - only if both `NLA_MODEL` and `OPENCODE_API_KEY` are set. Off by default.
+2. **Free OpenCode models through the OpenCode CLI** (`opencode run`). OpenCode only allows its free tier from its own client, and applies a usage limit. The list of free models is read live from OpenCode (`nla/models.py`, newest first) and saved to `data/reference/opencode_free_models.json` as a backup. Show it with `python -m nla.models`.
+3. **Gemini** (`GEMINI_API_KEY`), trying several flash models.
+
+If every provider fails for a candidate it is marked `UNREVIEWED` and **never bought**, and the weekly workflow turns red.
 
 **Entry committee** (`nla/entry.py`): candidates from the weekly screen must first pass a hard technical gate - uptrend above EMA50/200, RSI(14) 45-78, extension <=15% over EMA21, plus a real trigger: either a volume-confirmed BREAKOUT (>=98% of 52-week high on >=1.5x median volume) or a PULLBACK resumption (EMA20 touch within 5 sessions while above it, uptrend intact). Survivors face a **two-agent debate**: a Bull researcher argues for inclusion, a Bear researcher argues to exclude - same packet, opposing mandates, JSON verdicts. A deterministic judge rules: consensus includes, bull-rejection kills, and strong bear veto (>=65) rejects outright - no human queue in trial mode, the system decides.
 
@@ -45,7 +51,7 @@ Two keyless/free providers in a failover chain (`nla/llm_client.py`): opencode Z
 
 ## Score engine & risk rules
 
-`nla/engine.py`: final = blend(0.65 x quant + 0.35 x LLM conviction when present) x sector-cycle multiplier (0.92-1.05 from RS percentile) x penalties (ROCE<8 -> x0.93, P/E>60 -> x0.95, <130 sessions -> x0.92). Sizing is volatility-targeted (inverse mean absolute daily move over 21d), normalized to 100%, capped at 10%/position, 30%/mapped sector, 20 positions max. Stops = 2x mean daily move over 14d clamped to 8-20%; armed when a tranche settles and checked against daily lows by `check_stop_exits()` in the daily run. Monthly `python -m nla.scorecard` (workflow: monthly-scorecard) scores ledger tranches vs the equal-weight universe benchmark on both signal and execution bases.
+`nla/engine.py`: final = blend(0.65 x quant + 0.35 x LLM conviction when present) x sector-cycle multiplier (0.92-1.05 from RS percentile) x penalties (ROCE<8 -> x0.93, P/E>60 -> x0.95, <130 sessions -> x0.92). Sizing is volatility-targeted (inverse mean absolute daily move over 21d), normalized to 100%, capped at 10%/position, 30%/mapped sector, 20 positions max. Stops = 2x mean daily move over 14d clamped to 8-20%; armed when a tranche settles and checked against daily lows by `run_exit_checks()` in the daily run, which replays every session since entry so a missed run never loses a stop. Monthly `python -m nla.scorecard` (workflow: monthly-scorecard) scores all trades to date (closed ones at their exit price) vs the equal-weight universe benchmark on both signal and execution bases.
 
 ## Scheduling (GitHub Actions)
 
@@ -113,5 +119,6 @@ python -m nla.daily                                              # ingest last t
 python -m nla.backfill --start 2026-08-01 --end 2026-08-21      # repair a range
 python -m nla.weekly                                            # weekly report + build site/
 python -m nla.site                                              # rebuild site/ from reports/
+python -m unittest discover -s tests                            # run tests
 ```
 

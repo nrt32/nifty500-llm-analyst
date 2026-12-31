@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from nla import ledger as ledger_store
 from nla.config import PRICE_DIR
-from nla.ledger import LEDGER_CSV, load_ledger
 
 TRAIL_FLOOR_PCT = 0.10
 TRAIL_CAP_PCT = 0.20
@@ -15,83 +15,87 @@ def _ema(series: pd.Series, span: int) -> pd.Series:
     return series.ewm(span=span, adjust=False).mean()
 
 
-def _high_water(hist: pd.DataFrame, symbol: str, since: str) -> float | None:
-    series = hist[(hist["symbol"] == symbol) & (hist["date"].astype(str) >= since)]
-    if series.empty:
+def _num(value) -> float | None:
+    return None if value is None or pd.isna(value) else float(value)
+
+
+def _exit_for_session(row: pd.Series, bar: pd.Series, closes: pd.Series) -> tuple[str, str, float] | None:
+    """Return (kind, reason, price) if the position exits this session.
+
+    `closes` holds the symbol's closes from the entry session up to and including this one.
+    """
+    exec_price = float(row["exec_price"])
+    stop_pct = _num(row.get("stop_pct"))
+    close = _num(bar.get("close"))
+    open_ = _num(bar.get("open"))
+    low = _num(bar.get("low"))
+    if low is None:
+        low = close  # close-only fallback file
+    if stop_pct is not None and low is not None:
+        level = round(exec_price * (1 - stop_pct), 2)
+        if low <= level:
+            # A gap through the stop fills at the open, not at the (better) stop level.
+            gap_price = open_ if open_ is not None and open_ > 0 else (close if _num(bar.get("low")) is None else level)
+            return "initial_stop", f"initial stop {stop_pct * 100:.1f}%", min(level, gap_price)
+    if close is None or closes.empty:
         return None
-    return float(series["close"].max())
+    high_water = float(closes.max())
+    if len(closes) >= 15:
+        vol = float(closes.pct_change().dropna().tail(14).abs().mean())
+        trail_pct = min(max(2 * vol, TRAIL_FLOOR_PCT), TRAIL_CAP_PCT)
+        if close < round(high_water * (1 - trail_pct), 2) and high_water > exec_price:
+            return "trailing_stop", f"trailing {trail_pct * 100:.0f}% off high {high_water:.2f}", close
+    sessions_held = len(closes) - 1
+    if len(closes) >= 52:
+        ema50 = float(_ema(closes, 50).iloc[-1])
+        if bool((closes.tail(TREND_BREAK_DAYS) < ema50).all()):
+            return "trend_break", f"trend break: {TREND_BREAK_DAYS} closes under EMA50", close
+    if sessions_held >= TIME_STOP_SESSIONS and close < exec_price:
+        return "time_stop", f"time stop after {sessions_held} sessions", close
+    return None
 
 
 def run_exit_checks(target_date: str, price_dir=None) -> dict[str, int]:
+    """Check every open position against every session since entry, oldest first.
+
+    Replaying from entry means a failed or skipped daily run never loses a stop:
+    the exit is recorded on the day, and at the price, it really happened.
+    """
     price_dir = Path(price_dir) if price_dir else Path(PRICE_DIR)
-    ledger = load_ledger()
-    if ledger.empty:
-        return {"exited": 0}
-    path = price_dir / f"{target_date}.parquet"
-    if not path.exists():
-        return {"exited": 0}
-    try:
-        day_df = pd.read_parquet(path)
-    except Exception:
-        return {"exited": 0}
-    from nla.history import load_close_history
-
-    hist = load_close_history()
-    open_mask = (ledger["status"] == "open") & (ledger["exec_price"].notna()) & (ledger["exec_date"].astype(str) <= target_date)
     counts = {"initial_stop": 0, "trailing_stop": 0, "trend_break": 0, "time_stop": 0}
-    for idx, row in ledger[open_mask].iterrows():
-        symbol = str(row["symbol"])
-        match = day_df[day_df["symbol"] == symbol]
-        if match.empty:
+    ledger = ledger_store.load_ledger()
+    open_rows = ledger[
+        (ledger["status"] == "open") & ledger["exec_price"].notna() & (ledger["exec_date"].astype(str) <= target_date)
+    ]
+    if open_rows.empty:
+        return {"exited": 0, **counts}
+    first = open_rows["exec_date"].astype(str).min()
+    symbols = set(open_rows["symbol"].astype(str))
+    frames = []
+    for path in sorted(price_dir.glob("????-??-??.parquet")):
+        if first <= path.stem <= target_date:
+            day = pd.read_parquet(path)
+            day = day[day["symbol"].isin(symbols)].copy()
+            day["session"] = path.stem
+            frames.append(day)
+    if not frames:
+        return {"exited": 0, **counts}
+    bars_by_symbol = {s: g.sort_values("session") for s, g in pd.concat(frames, ignore_index=True).groupby("symbol")}
+    for idx, row in open_rows.iterrows():
+        bars = bars_by_symbol.get(str(row["symbol"]))
+        if bars is None:
             continue
-        mrow = match.iloc[0]
-        exec_price = float(row["exec_price"])
-        stop_pct = row.get("stop_pct")
-        low = mrow.get("low")
-        close = mrow.get("close")
-
-        def exit_row(reason: str, price: float) -> None:
-            ledger.loc[idx, "status"] = "stopped" if "stop" in reason else "exited"
-            ledger.loc[idx, "exit_date"] = target_date
-            ledger.loc[idx, "exit_price"] = round(price, 2)
-            ledger.loc[idx, "exit_reason"] = reason
-
-        if stop_pct is not None and not pd.isna(stop_pct) and low is not None and not pd.isna(low):
-            level = round(exec_price * (1 - float(stop_pct)), 2)
-            if float(low) <= level:
-                exit_row(f"initial stop {float(stop_pct) * 100:.1f}%", level)
-                counts["initial_stop"] += 1
-                continue
-        sym_hist = hist[(hist["symbol"] == symbol) & (hist["date"].astype(str) >= str(row["exec_date"]))].sort_values("date")
-        hw = sym_hist["close"].max() if not sym_hist.empty else None
-        vol = None
-        if len(sym_hist) >= 15:
-            rets = sym_hist["close"].pct_change().dropna().tail(14)
-            vol = float(rets.abs().mean()) if len(rets) else None
-        if hw is not None and vol is not None and close is not None and not pd.isna(close):
-            trail_pct = min(max(2 * vol, TRAIL_FLOOR_PCT), TRAIL_CAP_PCT)
-            trail_level = round(float(hw) * (1 - trail_pct), 2)
-            if float(close) < trail_level and float(hw) > exec_price:
-                exit_row(f"trailing {trail_pct * 100:.0f}% off high {hw:.2f}", float(close))
-                counts["trailing_stop"] += 1
-                continue
-        sessions_held = len(sym_hist[sym_hist["date"].astype(str) > str(row["exec_date"])])
-        if close is not None and not pd.isna(close) and len(sym_hist) >= 52:
-            ema50 = float(_ema(sym_hist["close"], 50).iloc[-1])
-            recent_closes = sym_hist["close"].tail(TREND_BREAK_DAYS)
-            if sessions_held >= TREND_BREAK_DAYS and bool((recent_closes < ema50).all()):
-                exit_row(f"trend break: {TREND_BREAK_DAYS} closes under EMA50", float(close))
-                counts["trend_break"] += 1
-                continue
-        if sessions_held >= TIME_STOP_SESSIONS and close is not None and not pd.isna(close):
-            if float(close) < exec_price:
-                exit_row(f"time stop after {sessions_held} sessions", float(close))
-                counts["time_stop"] += 1
-                continue
+        bars = bars[bars["session"] >= str(row["exec_date"])].reset_index(drop=True)
+        for i, bar in bars.iterrows():
+            hit = _exit_for_session(row, bar, bars["close"].iloc[: i + 1].dropna())
+            if hit:
+                kind, reason, price = hit
+                ledger.loc[idx, "status"] = "stopped" if "stop" in reason else "exited"
+                ledger.loc[idx, "exit_date"] = bar["session"]
+                ledger.loc[idx, "exit_price"] = round(price, 2)
+                ledger.loc[idx, "exit_reason"] = reason
+                counts[kind] += 1
+                break
     if any(counts.values()):
-        ledger.to_csv(LEDGER_CSV, index=False)
+        ledger.to_csv(ledger_store.LEDGER_CSV, index=False)
     return {"exited": sum(counts.values()), **counts}
-
-
-def check_stop_exits(target_date: str, price_dir=None) -> dict[str, int]:
-    return run_exit_checks(target_date, price_dir)

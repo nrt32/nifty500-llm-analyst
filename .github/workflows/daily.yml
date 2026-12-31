@@ -56,3 +56,6 @@ jobs:
           retention-days: 1
       - id: deployment
         uses: actions/deploy-pages@v5
+      - name: Fail if a daily step errored
+        if: ${{ !cancelled() }}
+        run: python -c "import json, sys; e = json.load(open('data/status.json')).get('errors'); sys.exit('; '.join(e) if e else 0)"

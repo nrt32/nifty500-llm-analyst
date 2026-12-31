@@ -17,7 +17,9 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    outputs:
+      unreviewed: ${{ steps.weekly.outputs.unreviewed }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -26,7 +28,15 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: pip install -r requirements.txt
+      # Free OpenCode models may only be used through OpenCode's own client.
+      # Optional: if this fails, the weekly run falls back to Gemini.
+      - name: Install OpenCode CLI
+        continue-on-error: true
+        run: |
+          curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.7.0
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
       - name: Weekly review
+        id: weekly
         run: python -m nla.weekly
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
@@ -59,3 +69,17 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Runs after the report is saved and published, so a broken LLM is loud without losing data.
+  llm-health:
+    needs: review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any candidate could not be reviewed
+        env:
+          UNREVIEWED: ${{ needs.review.outputs.unreviewed }}
+        run: |
+          if [ "${UNREVIEWED:-0}" != "0" ]; then
+            echo "::error::LLM review failed for $UNREVIEWED candidate(s); none were bought. See the 'Weekly review' step log."
+            exit 1
+          fi

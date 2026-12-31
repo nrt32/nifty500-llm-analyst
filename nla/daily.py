@@ -1,5 +1,6 @@
 import json
 import sys
+import traceback
 from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
@@ -77,6 +78,12 @@ def render_daily_report(target: date, refreshed: bool, price_source: str, repair
     return "\n".join(lines) + "\n"
 
 
+def _log_error(step: str, exc: Exception) -> str:
+    """Full traceback to the run log; short text to status.json, which fails the workflow after data is saved."""
+    traceback.print_exception(exc)
+    return f"{step} failed: {type(exc).__name__}"
+
+
 def main() -> int:
     target = last_trading_day()
     refreshed = refresh_universe()
@@ -90,27 +97,29 @@ def main() -> int:
             pass
     price_source = update_day(target)
     repaired = repair_recent()
-    try:
-        ledger_settled = settle_pending_entries(target.isoformat())
-    except Exception:
-        ledger_settled = 0
-    try:
-        exit_counts = run_exit_checks(target.isoformat())
-    except Exception:
-        exit_counts = {}
-    ledger_stopped = exit_counts.get("exited", 0)
-    liquid_n: int | None = None
-    if UNIVERSE_MODE == "liquid":
-        try:
-            liquid_n = len(build_liquid_universe(UNIVERSE_SIZE))
-        except Exception:
-            liquid_n = None
+    errors: list[str] = []
     history_rows: int | None = None
     if CLOSE_PARQUET.exists():
         try:
             history_rows = len(refresh_from_daily())
-        except Exception:
-            history_rows = None
+        except Exception as exc:
+            errors.append(_log_error("history refresh", exc))
+    ledger_settled: int | None = None
+    ledger_stopped: int | None = None
+    try:
+        ledger_settled = settle_pending_entries(target.isoformat())
+    except Exception as exc:
+        errors.append(_log_error("ledger settlement", exc))
+    try:
+        ledger_stopped = run_exit_checks(target.isoformat())["exited"]
+    except Exception as exc:
+        errors.append(_log_error("exit checks", exc))
+    liquid_n: int | None = None
+    if UNIVERSE_MODE == "liquid":
+        try:
+            liquid_n = len(build_liquid_universe(UNIVERSE_SIZE))
+        except Exception as exc:
+            errors.append(_log_error("liquid universe", exc))
     payload = {
         "date": target.isoformat(),
         "universe_refreshed": refreshed,
@@ -120,6 +129,7 @@ def main() -> int:
         "liquid_universe": liquid_n,
         "ledger_settled": ledger_settled,
         "ledger_stopped": ledger_stopped,
+        "errors": errors,
     }
     (DATA_DIR / "status.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     write_report(

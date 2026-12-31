@@ -55,10 +55,15 @@ def build_liquid_universe(
     if not paths:
         raise FileNotFoundError("no daily price parquets found to rank liquidity")
     frames: list[pd.DataFrame] = []
+    latest_series: dict[str, str] = {}
     for path in paths:
         try:
-            df = pd.read_parquet(path, columns=["symbol", "close", "volume"])
+            df = pd.read_parquet(path)
         except Exception:
+            continue
+        if "series" in df.columns:
+            latest_series.update(zip(df["symbol"], df["series"].fillna("EQ")))
+        if "volume" not in df.columns:
             continue
         df = df[(df["close"] > 0) & (df["volume"] > 0)].copy()
         if df.empty:
@@ -68,6 +73,8 @@ def build_liquid_universe(
     if not frames:
         raise ValueError("no usable rows in recent price parquets")
     long = pd.concat(frames, ignore_index=True)
+    # Latest known series decides: BE/BZ names are priced for held positions but never newly bought.
+    long = long[long["symbol"].map(latest_series).fillna("EQ") == "EQ"]
     latest_close = long.groupby("symbol")["close"].last()
     grouped = long.groupby("symbol")["turnover_cr"].agg(median="median", days="count")
     stats = grouped.join(latest_close.rename("close"))

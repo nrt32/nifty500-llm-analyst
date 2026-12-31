@@ -23,7 +23,12 @@ PRICE_COLUMNS = [
     "prev_close",
     "volume",
     "delivery_pct",
+    "series",
 ]
+
+# BE/BZ = trade-for-trade. Kept so a held stock that is moved there stays priced and stoppable;
+# the liquid universe still only admits EQ (see universe.py).
+KEEP_SERIES = ("EQ", "BE", "BZ")
 
 RENAME_MAP = {
     "OPEN_PRICE": "open",
@@ -36,6 +41,10 @@ RENAME_MAP = {
 }
 
 NUMERIC_COLUMNS = ["open", "high", "low", "close", "prev_close", "volume", "delivery_pct"]
+
+
+class NotATradingDay(Exception):
+    """NSE served another day's file: a holiday, or the day is not published yet."""
 
 
 def day_path(d: date) -> Path:
@@ -51,16 +60,20 @@ def fetch_bhavcopy(d: date) -> pd.DataFrame | None:
     except Exception:
         return None
     raw.columns = [str(c).strip() for c in raw.columns]
-    needed = {"SYMBOL", "SERIES"} | set(RENAME_MAP)
-    if not needed.issubset(raw.columns):
+    needed = {"SYMBOL", "SERIES", "DATE1"} | set(RENAME_MAP)
+    if not needed.issubset(raw.columns) or raw.empty:
         return None
+    file_dates = set(pd.to_datetime(raw["DATE1"].astype(str).str.strip(), format="%d-%b-%Y").dt.date)
+    if file_dates != {d}:
+        raise NotATradingDay(f"asked for {d}, file contains {sorted(file_dates)}")
     raw = raw.rename(columns=RENAME_MAP)
     raw["SYMBOL"] = raw["SYMBOL"].astype(str).str.strip()
     raw["SERIES"] = raw["SERIES"].astype(str).str.strip()
-    raw = raw[raw["SERIES"] == "EQ"]
+    raw = raw[raw["SERIES"].isin(KEEP_SERIES)]
     if raw.empty:
         return None
-    out = raw[["SYMBOL"] + NUMERIC_COLUMNS].rename(columns={"SYMBOL": "symbol"}).copy()
+    raw = raw.sort_values("SERIES", key=lambda s: s.map(KEEP_SERIES.index), kind="stable").drop_duplicates("SYMBOL")
+    out = raw[["SYMBOL", "SERIES"] + NUMERIC_COLUMNS].rename(columns={"SYMBOL": "symbol", "SERIES": "series"}).copy()
     for col in NUMERIC_COLUMNS:
         out[col] = pd.to_numeric(out[col].astype(str).str.strip(), errors="coerce")
     out = out.dropna(subset=["close"])
@@ -114,7 +127,11 @@ def update_day(d: date) -> str:
     path = day_path(d)
     if path.exists():
         return "exists"
-    bhavcopy = fetch_bhavcopy(d)
+    try:
+        bhavcopy = fetch_bhavcopy(d)
+    except NotATradingDay as exc:
+        print(f"skipping {d}: {exc}")
+        return "missing"
     if bhavcopy is not None and not bhavcopy.empty:
         bhavcopy.to_parquet(path, index=False)
         return "bhavcopy"

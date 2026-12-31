@@ -1,7 +1,8 @@
 import argparse
+import calendar
 import math
 import sys
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 
@@ -10,67 +11,70 @@ from nla.ledger import load_ledger
 from nla.report import write_report
 
 
-def _price_on(hist: pd.DataFrame, symbol: str, on_or_before: str) -> tuple[str, float] | None:
-    series = hist[(hist["symbol"] == symbol) & (hist["date"].astype(str) <= on_or_before)]
-    if series.empty:
-        return None
-    row = series.sort_values("date").iloc[-1]
-    return str(row["date"]), float(row["close"])
+def _mean(values: list[float]) -> float | None:
+    return round(sum(values) / len(values), 2) if values else None
 
 
-def build_scorecard(month: str | None = None) -> pd.DataFrame:
+def build_scorecard(as_of: str) -> pd.DataFrame:
+    """One row per weekly tranche, for every trade entered up to `as_of` (YYYY-MM-DD).
+
+    Closed trades are scored at their recorded exit price; the benchmark covers the same days for each trade.
+    """
+    from nla.history import load_close_history
+    from nla.universe import load_active_symbols
+
     ledger = load_ledger()
+    ledger = ledger[ledger["entry_date"].astype(str) <= as_of]
     if ledger.empty:
         return pd.DataFrame()
-    if month:
-        ledger = ledger[ledger["entry_date"].astype(str).str.startswith(month)]
-        if ledger.empty:
-            return pd.DataFrame()
-    from nla.history import load_close_history
-
     hist = load_close_history()
-    try:
-        from nla.universe import load_active_symbols
+    active = set(load_active_symbols())
+    # Held names may have left the universe (e.g. moved to BE), so keep them priced.
+    hist = hist[hist["symbol"].isin(active | set(ledger["symbol"]))]
+    closes = hist.assign(date=hist["date"].astype(str)).pivot_table(index="date", columns="symbol", values="close", aggfunc="last")
+    closes = closes[closes.index <= as_of]
+    latest = str(closes.index.max())
+    bench = closes[[c for c in closes.columns if c in active]]
 
-        hist = hist[hist["symbol"].isin(set(load_active_symbols()))]
-    except Exception:
-        pass
-    latest_date = str(hist["date"].max())
+    def bench_return(start: str, end: str) -> float | None:
+        if start not in bench.index or end not in bench.index:
+            return None
+        return float((bench.loc[end] / bench.loc[start] - 1).mean()) * 100
+
     rows = []
     for week, tranche in ledger.groupby("week"):
-        entry_dates = tranche["exec_date"].fillna(tranche["entry_date"]).astype(str)
-        start_day = entry_dates.min()
-        base = hist[hist["date"].astype(str) <= start_day].sort_values("date")
-        base_day = str(base["date"].max()) if not base.empty else start_day
-        prices_then = hist[hist["date"].astype(str) == base_day].set_index("symbol")["close"]
-        prices_now = hist[hist["date"].astype(str) == latest_date].set_index("symbol")["close"]
-        common = prices_then.index.intersection(prices_now.index)
-        sessions_held = len(hist[(hist["date"].astype(str) > base_day) & (hist["date"].astype(str) <= latest_date)]["date"].unique())
-        bench_ret = float((prices_now[common] / prices_then[common] - 1).mean()) * 100 if (len(common) and sessions_held) else None
-        sig_ret = exec_ret = 0.0
-        n_sig = n_exec = 0
+        signal, executed, benchmark, sessions = [], [], [], []
+        closed = 0
         for _, r in tranche.iterrows():
-            symbol = str(r["symbol"])
-            sig = _price_on(hist, symbol, latest_date)
-            entry_sig = _price_on(hist, symbol, str(r["entry_date"]))
-            if sig and entry_sig and entry_sig[0] != sig[0]:
-                sig_ret += (sig[1] / entry_sig[1] - 1) * 100
-                n_sig += 1
-            exec_price = r.get("exec_price")
-            exec_day = r.get("exec_date")
-            if pd.notna(exec_price) and isinstance(exec_day, str) and sig and exec_day != sig[0]:
-                exec_ret += (sig[1] / float(exec_price) - 1) * 100
-                n_exec += 1
+            if pd.isna(r["exec_price"]):
+                continue
+            exec_day = str(r["exec_date"])
+            is_closed = r["status"] != "open" and str(r["exit_date"]) <= as_of
+            end = str(r["exit_date"]) if is_closed else latest
+            series = closes[r["symbol"]].dropna() if r["symbol"] in closes.columns else pd.Series(dtype=float)
+            if is_closed:
+                closed += 1
+                price = float(r["exit_price"])
+            elif end > exec_day and not series.empty:
+                price = float(series.iloc[-1])
+            else:
+                continue
+            signal.append((price / float(r["signal_price"]) - 1) * 100)
+            executed.append((price / float(r["exec_price"]) - 1) * 100)
+            sessions.append(int(((closes.index > exec_day) & (closes.index <= end)).sum()))
+            b = bench_return(exec_day, end)
+            if b is not None:
+                benchmark.append(b)
         rows.append(
             {
                 "week": week,
                 "names": len(tranche),
-                "signal_ret_pct": round(sig_ret / n_sig, 2) if n_sig else None,
-                "exec_ret_pct": round(exec_ret / n_exec, 2) if n_exec else None,
-                "bench_ret_pct": round(bench_ret, 2) if bench_ret is not None else None,
-                "stopped": int((tranche["status"] == "stopped").sum()) if "status" in tranche.columns else 0,
-                "sessions_held": sessions_held,
-                "as_of": latest_date,
+                "signal_ret_pct": _mean(signal),
+                "exec_ret_pct": _mean(executed),
+                "bench_ret_pct": _mean(benchmark),
+                "closed": closed,
+                "sessions_held": round(sum(sessions) / len(sessions)) if sessions else 0,
+                "as_of": latest,
             }
         )
     return pd.DataFrame(rows)
@@ -91,34 +95,35 @@ def render(df: pd.DataFrame, month: str) -> str:
         "",
         "## What this is",
         "",
-        "This is the **validation scoreboard** for the paper ledger. Every week the system records the top-20 momentum names it *would have bought* (`data/ledger/paper_ledger.csv`). This report grades those hypothetical tranches against an equal-weight benchmark of the whole universe over the same window.",
+        "This is the **validation scoreboard** for the paper ledger. Every week the system records the names the entry committee *would have bought* (`data/ledger/paper_ledger.csv`). This report grades **all trades to date**, open and closed, against an equal-weight benchmark of the whole universe over the same days.",
         "",
         "It answers one question: *does the signal actually beat just holding the market?* A consistent positive edge across months is what earns this system real capital; without it, weights get tuned or factors rethought (Phase 5).",
         "",
         "## How to read each column",
         "",
-        "- **Signal Ret** - mean return per name from the decision-day close to now. Measures raw signal quality.",
-        "- **Exec Ret** - mean return per name from the NEXT session's open to now. What a human acting on the Sunday report could realistically achieve. The gap vs Signal is execution cost.",
+        "- **Signal Ret** - mean return per name from the decision-day close to the exit, or to now if still open. Measures raw signal quality.",
+        "- **Exec Ret** - mean return per name from the NEXT session's open to the exit, or to now if still open. What a human acting on the Sunday report could realistically achieve. The gap vs Signal is execution cost.",
         "- **Benchmark** - equal-weight return of all universe names over the identical window. Edge = Exec Ret minus Benchmark.",
-        "- **Stopped** - names already exited by their stop-loss.",
+        "- **Closed** - names already exited by any exit rule.",
+        "- **Sessions Held** - average per trade.",
         "",
         "## Tranches",
         "",
-        "| Week | Names | Sessions Held | Signal Ret | Exec Ret | Benchmark | Edge (Exec-Bench) | Stopped | As of |",
+        "| Week | Names | Sessions Held | Signal Ret | Exec Ret | Benchmark | Edge (Exec-Bench) | Closed | As of |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     edges: list[float] = []
     for _, r in df.iterrows():
         edge = (
             round(r["exec_ret_pct"] - r["bench_ret_pct"], 2)
-            if r["exec_ret_pct"] is not None and r["bench_ret_pct"] is not None
+            if pd.notna(r["exec_ret_pct"]) and pd.notna(r["bench_ret_pct"])
             else None
         )
         if edge is not None:
             edges.append(edge)
         lines.append(
             f"| {r['week']} | {r['names']} | {r['sessions_held']} | {_fmt(r['signal_ret_pct'])} | {_fmt(r['exec_ret_pct'])} "
-            f"| {_fmt(r['bench_ret_pct'])} | {_fmt(edge)} | {r['stopped']} | {r['as_of']} |"
+            f"| {_fmt(r['bench_ret_pct'])} | {_fmt(edge)} | {r['closed']} | {r['as_of']} |"
         )
     lines += ["", "### Reading today's numbers", ""]
     if any_accruing:
@@ -146,11 +151,15 @@ def render(df: pd.DataFrame, month: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="scorecard")
-    parser.add_argument("--month", default=date.today().strftime("%Y-%m"))
+    # The job runs on the 1st, so the month to report on is the one that just ended.
+    last_month = date.today().replace(day=1) - timedelta(days=1)
+    parser.add_argument("--month", default=last_month.strftime("%Y-%m"), help="YYYY-MM; scores all trades up to its end")
     args = parser.parse_args(argv)
-    df = build_scorecard(args.month)
+    year, month = map(int, args.month.split("-"))
+    as_of = date(year, month, calendar.monthrange(year, month)[1]).isoformat()
+    df = build_scorecard(as_of)
     if df.empty:
-        print(f"no ledger entries for {args.month}")
+        print(f"no ledger entries up to {as_of}")
         return 0
     path = write_report(REPORTS_DIR / "scorecard" / f"{args.month}.md", render(df, args.month))
     print(f"scorecard written: {path}")

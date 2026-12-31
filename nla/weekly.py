@@ -1,3 +1,4 @@
+import os
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -61,7 +62,8 @@ def render_committee(results: list[dict], gated: int) -> list[str]:
         "strong bear vetoes reject the candidate outright.",
         "",
         f"Debated {len(results)} of {gated} gate-passers. Outcomes: **{included} included**, "
-        f"{sum(1 for r in results if r['decision'] == 'REJECTED')} rejected.",
+        f"{sum(1 for r in results if r['decision'] == 'REJECTED')} rejected, "
+        f"{sum(1 for r in results if r['decision'] == 'UNREVIEWED')} not reviewed (LLM failed).",
         "",
         "| Symbol | Sector | Style | RSI | Ext% | VolRatio | Bull | Bear | Decision |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -108,6 +110,7 @@ def render_screen(
     sym_sector = dict(zip(smap["symbol"], smap["sector"]))
     included = [r for r in committee if r["decision"] == "INCLUDED"]
     rejected_n = sum(1 for r in committee if r["decision"] == "REJECTED")
+    unreviewed_n = sum(1 for r in committee if r["decision"] == "UNREVIEWED")
     lines = [
         f"# Weekly Quant Screen {slug}",
         "",
@@ -123,6 +126,11 @@ def render_screen(
             "If replicating manually: buy at the NEXT trading session's open (not Friday's close), "
             "arm the stop shown in the ranked table below, size by the Weight % column. Settlement and "
             "stop-tracking happen automatically from tomorrow's daily run.",
+        ]
+    elif unreviewed_n:
+        lines += [
+            f"**LLM review failed for {unreviewed_n} of {len(committee)} candidates, so they were not bought.** "
+            "This is a system fault, not a verdict on the stocks. Re-run the weekly workflow once the LLM works.",
         ]
     else:
         lines += [
@@ -348,6 +356,10 @@ def _run(slug: str) -> None:
         render_screen(slug, mom, rs, hist, smap, ledger_stats(), added, recs, events, committee, gated, scan_stats),
     )
     pages = build_site()
+    unreviewed = sum(1 for r in committee if r["decision"] == "UNREVIEWED")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+            fh.write(f"unreviewed={unreviewed}\n")
     print(f"weekly screen written: reports/weekly/{slug}.md (ledger +{added}, site pages: {pages})")
 
 

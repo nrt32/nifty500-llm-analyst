@@ -12,6 +12,7 @@ BREAKOUT_VOL_MULT = 1.5
 BREAKOUT_PROXIMITY = 0.98
 PULLBACK_TOUCH = 1.03
 MAX_DEBATES = 12
+FAILED = "failed"
 
 
 def _ema(series: pd.Series, span: int) -> pd.Series:
@@ -113,22 +114,26 @@ GATE DETAIL: {gate_detail}. Scrutinize overheated moves, weak fundamentals, bad 
 Respond with ONLY JSON: {{"verdict":"include"|"exclude","conviction":0-100,"reason":"max 40 words"}}"""
 
 
+def _parse_verdict(text: str) -> dict | None:
+    """A usable answer needs both a valid verdict and a numeric conviction; anything else counts as a failure."""
+    parsed = llm_client.extract_json(text)
+    if not parsed or parsed.get("verdict") not in ("include", "exclude"):
+        return None
+    try:
+        int(parsed["conviction"])
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    return parsed
+
+
 def _debate_side(prompt_template: str, packet: dict, gate_detail: str, side: str) -> dict:
     prompt = prompt_template.format(packet=json.dumps(packet, indent=1), gate_detail=gate_detail)
-    default = {"verdict": "include" if side == "bull" else "exclude", "conviction": 50, "reason": "llm unavailable"}
-    if not llm_client.available():
-        return default
     try:
-        raw = llm_client.complete(prompt)
-    except Exception as exc:
-        return {**default, "reason": str(exc)[:80]}
-    parsed = llm_client.extract_json(raw)
-    if not parsed or str(parsed.get("verdict")) not in ("include", "exclude"):
-        return {**default, "reason": "unparseable response"}
-    try:
-        conviction = max(0, min(100, int(parsed.get("conviction"))))
-    except (TypeError, ValueError):
-        conviction = 50
+        parsed = _parse_verdict(llm_client.complete(prompt, accept=lambda text: _parse_verdict(text) is not None))
+    except Exception:
+        # Details go to the run log only: this text is published in a public report.
+        return {"verdict": FAILED, "conviction": 0, "reason": f"{side} model call failed - see run log"}
+    conviction = max(0, min(100, int(parsed["conviction"])))
     return {
         "verdict": str(parsed["verdict"]),
         "conviction": conviction,
@@ -139,6 +144,8 @@ def _debate_side(prompt_template: str, packet: dict, gate_detail: str, side: str
 def judge(bull: dict, bear: dict) -> tuple[str, str]:
     if bull["verdict"] == "exclude":
         return "REJECTED", f"bull excluded: {bull['reason']}"
+    if FAILED in (bull["verdict"], bear["verdict"]):
+        return "UNREVIEWED", "not bought: a review failed, and a failed review is never an approval"
     if bear["verdict"] == "include":
         return "INCLUDED", "committee consensus"
     if bear["conviction"] >= 65:
