@@ -1,0 +1,31 @@
+name: llm-check
+
+# Manual test of the LLM providers. Read-only: logs no trades and commits nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Install OpenCode CLI
+        continue-on-error: true
+        run: |
+          curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.7.0
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+      - name: Ask each provider
+        run: python -m nla.llm_check
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

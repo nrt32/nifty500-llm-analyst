@@ -59,6 +59,7 @@ If every provider fails for a candidate it is marked `UNREVIEWED` and **never bo
 |---|---|---|---|
 | `daily-scan` | `45 13 * * 1-5` | 19:15 Mon–Fri | refresh universe, ingest last trading day, commit parquet + status; writes a human-readable status page to `reports/daily/` (published to Pages on the next Sunday build) |
 | `weekly-review` | `30 3 * * 0` | 09:00 Sun | weekly report → `reports/weekly/`, build + deploy Pages site |
+| `llm-check` | manual | manual | ask Gemini and free OpenCode one test question; no trades or data touched |
 | `backfill` | manual | manual | repair a date range (`start`/`end` dispatch inputs) |
 
 Scheduled runs may be delayed minutes–hours by GitHub; daily commits also keep the scheduler alive past GitHub's 60-day inactivity cutoff.

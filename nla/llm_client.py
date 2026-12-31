@@ -117,6 +117,7 @@ def _call_opencode_cli(prompt: str, timeout: int = 90) -> str:
                 continue
             text, error = _parse_cli_events(proc.stdout)
             if text.strip() and not error:
+                print(f"llm: answered by opencode/{model}", file=sys.stderr, flush=True)
                 return text
             errors.append(f"{model}: {error or proc.stderr.strip()[-200:] or 'empty response'}")
             if "free-limit" in error or "Free usage limit" in error:
@@ -144,6 +145,7 @@ def _call_gemini(prompt: str, timeout: int = 60) -> str:
             parts = resp.json()["candidates"][0]["content"]["parts"]
             text = "".join(str(p.get("text", "")) for p in parts)
             if text.strip():
+                print(f"llm: answered by {model}", file=sys.stderr, flush=True)
                 return text
             errors.append(f"{model}: empty response")
         except Exception as exc:
