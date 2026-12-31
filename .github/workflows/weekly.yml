@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "30 3 * * 0"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: do everything, but save no trades and publish nothing"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,7 +46,14 @@ jobs:
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Show dry run result
+        if: ${{ inputs.dry_run }}
+        run: |
+          echo "DRY RUN - nothing below was saved or published"
+          git diff -- data/ledger/paper_ledger.csv
+          cat "$(ls -t reports/weekly/*.md | head -1)"
       - name: Commit and push ledger and reports
+        if: ${{ !inputs.dry_run }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -55,12 +67,15 @@ jobs:
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push
       - uses: actions/configure-pages@v6
+        if: ${{ !inputs.dry_run }}
       - uses: actions/upload-pages-artifact@v5
+        if: ${{ !inputs.dry_run }}
         with:
           path: site
           retention-days: 1
 
   deploy:
+    if: ${{ !inputs.dry_run }}
     needs: review
     runs-on: ubuntu-latest
     environment:
