@@ -1,6 +1,7 @@
 import io
 import json
 import tempfile
+import threading
 import unittest
 from datetime import date
 from pathlib import Path
@@ -16,7 +17,7 @@ def scored(score, model=("p", "m")):
 
 class Committee(unittest.TestCase):
     def setUp(self):
-        for obj, name, value in ((entry, "PACE_SEC", 0), (llm_client, "_consecutive_failures", 0), (llm_client, "last_model", None)):
+        for obj, name, value in ((entry, "PACE_SEC", 0), (entry, "RETRY_ALL_WAIT_SEC", 0), (llm_client, "_consecutive_failures", 0), (llm_client, "last_model", None)):
             p = mock.patch.object(obj, name, value)
             p.start()
             self.addCleanup(p.stop)
@@ -37,33 +38,38 @@ class Committee(unittest.TestCase):
             self.assertIsNone(entry._parse_scores(text, ["A", "B"]), text)
         self.assertEqual(entry._parse_scores(rows(("B", 40), ("A", 60)), ["A", "B"])["A"]["score"], 60)
 
-    def run_scoring(self, model_for_call, fail=lambda n, only: False):
-        calls = []
+    def run_scoring(self, answer):
+        """`answer(n, model)` returns "ok", "bad" (malformed) or "down" for the nth call."""
+        calls, lock = [], threading.Lock()
 
         def fake(prompt, accept=None, only=None):
-            calls.append(only)
-            if fail(len(calls), only):
-                raise llm_client.LLMUnavailable("quota")
-            llm_client.last_model = only or ("p", model_for_call(len(calls)))
+            with lock:
+                calls.append(only[1])
+                state = answer(len(calls), only[1])
+            if state != "ok":
+                raise (llm_client.UnusableAnswer if state == "bad" else llm_client.LLMUnavailable)(state)
             symbols = sorted("AB", key=lambda s: prompt.index(f'"symbol":"{s}"'))
             # The first stock listed gets a 10 point bonus, to imitate position bias.
             return json.dumps({"scores": [{"symbol": s, "reason": "r", "score": 60 + 10 * (i == 0)} for i, s in enumerate(symbols)]})
 
-        with mock.patch.object(llm_client, "complete", fake):
+        with mock.patch.object(llm_client, "complete", fake), mock.patch.object(llm_client, "model_chain", return_value=[("p", "one"), ("p", "two")]):
             return entry.score_all([{"symbol": "A"}, {"symbol": "B"}]), calls
 
     def test_position_bias_cancels_out(self):
-        out, calls = self.run_scoring(lambda n: "m")
+        out, calls = self.run_scoring(lambda n, m: "ok")
         self.assertEqual([s["bull"]["score"] for s in out], [65, 65])
-        self.assertEqual(len(calls), 4)
+        self.assertEqual(calls, ["one"] * 4)
 
-    def test_everyone_is_rescored_when_the_model_changes(self):
-        out, calls = self.run_scoring(lambda n: "old" if n == 1 else "new", fail=lambda n, only: only == ("p", "old"))
-        self.assertEqual({s[k]["model"] for s in out for k in ("bull", "bear")}, {("p", "new")})
-        self.assertEqual(calls[-4:], [("p", "new")] * 4)
+    def test_partial_scores_are_discarded_when_a_model_fails_midway(self):
+        out, _ = self.run_scoring(lambda n, m: "down" if m == "one" and n > 2 else "ok")
+        self.assertEqual({s[k]["model"] for s in out for k in ("bull", "bear")}, {("p", "two")})
 
-    def test_failed_side_leaves_no_score(self):
-        out, _ = self.run_scoring(lambda n: "m", fail=lambda n, only: n >= 4)
+    def test_one_malformed_answer_is_retried_on_the_same_model(self):
+        out, calls = self.run_scoring(lambda n, m: "bad" if n == 1 else "ok")
+        self.assertEqual(calls, ["one"] * 5)
+
+    def test_all_down_leaves_no_score(self):
+        out, _ = self.run_scoring(lambda n, m: "down")
         self.assertEqual([s["bear"]["score"] for s in out], [None, None])
 
 

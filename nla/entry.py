@@ -1,5 +1,6 @@
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
@@ -16,6 +17,8 @@ MAX_DEBATES = 12
 NO_EDGE = 50
 MAX_NEW_PER_WEEK = 2
 PACE_SEC = 5
+RETRY_ALL_WAIT_SEC = 90
+SCORING_DEADLINE_SEC = 12 * 60  # the weekly job has 30 minutes in total
 
 
 def _ema(series: pd.Series, span: int) -> pd.Series:
@@ -146,52 +149,70 @@ def _parse_scores(text: str, symbols: list[str]) -> dict[str, dict] | None:
     return out if len(rows) == len(symbols) and set(out) == set(symbols) else None
 
 
-def _ask(side: str, packets: list[dict], only: tuple[str, str] | None) -> tuple[dict[str, dict], tuple[str, str]] | None:
+def _ask(side: str, packets: list[dict], model: tuple[str, str]) -> dict[str, dict] | None:
     symbols = [p["symbol"] for p in packets]
-    try:
-        text = llm_client.complete(_prompt(side, packets), accept=lambda t: _parse_scores(t, symbols) is not None, only=only)
-    except Exception:
-        return None  # details are already in the run log
-    return _parse_scores(text, symbols), llm_client.last_model
+
+    def usable(text: str) -> bool:
+        ok = _parse_scores(text, symbols) is not None
+        if not ok:
+            print(f"committee: unusable {side} answer from {model[1]} ({len(text)} chars): ...{text[-160:]!r}", flush=True)
+        return ok
+
+    for _ in range(2):  # a malformed answer is usually a one-off; an unavailable model is not worth repeating
+        try:
+            return _parse_scores(llm_client.complete(_prompt(side, packets), accept=usable, only=model), symbols)
+        except llm_client.UnusableAnswer:
+            continue
+        except Exception:
+            return None  # details are already in the run log
+    return None
 
 
-def _score_round(packets: list[dict], pinned: tuple[str, str] | None, strict: bool) -> dict[str, list]:
-    """Each side scores the list twice, the second time in reverse, so position in the list cancels out."""
-    answers: dict[str, list] = {"bull": [], "bear": []}
+def _score_round(packets: list[dict], model: tuple[str, str]) -> dict[str, list[dict]] | None:
+    """Both sides score the list in both orders, so position cancels out. None if the model fails any part."""
+    answers: dict[str, list[dict]] = {"bull": [], "bear": []}
     for order in (packets, packets[::-1]):
-        for side in answers:
-            answer = _ask(side, order, pinned)
-            if answer is None and pinned and not strict:
-                answer = _ask(side, order, None)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            pair = list(pool.map(lambda side: _ask(side, order, model), answers))
+        if None in pair:
+            return None
+        for side, answer in zip(answers, pair):
             answers[side].append(answer)
-            if answer and not strict:
-                pinned = answer[1]
-            time.sleep(PACE_SEC)
+        time.sleep(PACE_SEC)
     return answers
 
 
-def score_all(packets: list[dict], pinned: tuple[str, str] | None = None) -> list[dict]:
-    """Return {"bull": ..., "bear": ...} per packet; score is None where a review failed.
+def score_all(packets: list[dict], models: list[tuple[str, str]] | None = None) -> list[dict]:
+    """Return {"bull": ..., "bear": ...} per packet; score is None where the review failed.
 
-    Scores are only comparable within one model, so if the model changes midway everything is rescored on the newest.
+    Scores are only comparable within one model, so the whole set comes from a single model:
+    if it fails partway, its partial scores are discarded and the next model starts from scratch.
     """
     if not packets:
         return []
-    answers = _score_round(packets, pinned, strict=False)
-    models = [a[1] for side in answers.values() for a in side if a]
-    if len(set(models)) > 1:
-        print(f"committee: model changed midway, rescoring everyone on {llm_client.last_model[1]}", flush=True)
-        answers = _score_round(packets, llm_client.last_model, strict=True)
+    started = time.monotonic()
+    answers = model = None
+    for attempt in range(2):
+        for model in models or llm_client.model_chain():
+            if time.monotonic() - started > SCORING_DEADLINE_SEC:
+                break
+            answers = _score_round(packets, model)
+            if answers:
+                break
+            print(f"committee: {model[1]} could not score the full set, moving on", flush=True)
+        if answers or attempt:
+            break
+        time.sleep(RETRY_ALL_WAIT_SEC)  # demand spikes usually pass quickly
     out = []
     for packet in packets:
         sides = {}
-        for side, pair in answers.items():
-            if None in pair:
+        for side in ("bull", "bear"):
+            if not answers:
                 # The reason is published in a public report, so it carries no error details.
                 sides[side] = {"score": None, "reason": f"{side} model call failed - see run log", "model": None}
             else:
-                rows = [scores[packet["symbol"]] for scores, _ in pair]
-                sides[side] = {"score": sum(r["score"] for r in rows) / 2, "reason": rows[0]["reason"], "model": pair[0][1]}
+                rows = [scores[packet["symbol"]] for scores in answers[side]]
+                sides[side] = {"score": sum(r["score"] for r in rows) / 2, "reason": rows[0]["reason"], "model": model}
         out.append(sides)
         print(f"committee {packet['symbol']}: bull {sides['bull']['score']}, bear {sides['bear']['score']}", flush=True)
     return out

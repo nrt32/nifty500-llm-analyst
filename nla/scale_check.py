@@ -26,7 +26,7 @@ def main() -> int:
     if model is None:
         print("FAILED: no model answered")
         return 1
-    second = entry.score_all(packets, model)
+    second = entry.score_all(packets, [model])
     print(f"model: {model[1]}\n{'symbol':<12} bull  bear  combined (run 1 / run 2)")
     pairs = []
     for packet, a, b in zip(packets, first, second):

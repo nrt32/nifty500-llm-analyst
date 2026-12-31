@@ -45,6 +45,23 @@ class LLMUnavailable(Exception):
     pass
 
 
+class UnusableAnswer(LLMUnavailable):
+    """The model replied, but not in the required format."""
+
+
+def model_chain() -> list[tuple[str, str]]:
+    """Every (provider, model) worth trying, in order, for use as `only`."""
+    chain: list[tuple[str, str]] = []
+    if LLM_PROVIDER == "opencode":
+        if MODEL and OPENCODE_API_KEY:
+            chain.append(("_call_opencode_api", MODEL))
+        if shutil.which("opencode") and not _free_quota_exhausted:
+            chain += [("_call_opencode_cli", m) for m in free_models()[:MAX_CLI_MODELS]]
+    if GEMINI_API_KEY:
+        chain += [("_call_gemini", m) for m in dict.fromkeys([GEMINI_MODEL, *GEMINI_FALLBACK_MODELS])]
+    return chain
+
+
 def _answered(provider: str, model: str) -> None:
     global last_model
     last_model = (provider, model)
@@ -169,7 +186,7 @@ def complete(prompt: str, accept=None, only: tuple[str, str] | None = None) -> s
     `only` restricts the call to one (provider, model), as recorded in `last_model`.
     """
     global _consecutive_failures
-    if _consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
+    if not only and _consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
         raise LLMUnavailable(f"skipped: {_consecutive_failures} calls in a row already failed")
     providers = {
         "opencode": [_call_opencode_api, _call_opencode_cli, _call_gemini],
@@ -179,6 +196,7 @@ def complete(prompt: str, accept=None, only: tuple[str, str] | None = None) -> s
     if only:
         calls = [(globals()[only[0]], {"models": [only[1]]})]
     errors: list[str] = []
+    unusable = False
     for fn, kwargs in calls:
         name = fn.__name__.removeprefix("_call_")
         try:
@@ -186,13 +204,14 @@ def complete(prompt: str, accept=None, only: tuple[str, str] | None = None) -> s
             if text and (accept is None or accept(text)):
                 _consecutive_failures = 0
                 return text
+            unusable = bool(text)
             errors.append(f"{name}: {'unusable' if text else 'empty'} response")
         except Exception as exc:
             errors.append(f"{name}: {exc}")
     _consecutive_failures += 1
     message = _redact(" | ".join(errors))
     print(f"llm unavailable: {message}", file=sys.stderr, flush=True)
-    raise LLMUnavailable(message)
+    raise (UnusableAnswer if only and unusable else LLMUnavailable)(message)
 
 
 def available() -> bool:
