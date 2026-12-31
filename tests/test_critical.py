@@ -149,7 +149,7 @@ class Inputs(unittest.TestCase):
     CAND = {"symbol": "AAA", "price": 10, "ret_21d": 0.1, "ret_63d": 0.2, "ret_126d": float("nan"), "_gate": {"detail": {"style": "BREAKOUT", "rsi": 70, "ext_pct": 9, "vol_ratio": 2, "dist_52w_high": 0}}}
 
     def test_total_outage_is_reported_as_missing_not_hidden(self):
-        with mock.patch.object(inputs, "refresh_fundamentals", return_value={}), mock.patch.object(inputs, "recent_news", side_effect=ValueError("down")), mock.patch.object(inputs, "_resolve_yahoo", return_value=None):
+        with mock.patch.object(inputs, "refresh_fundamentals", return_value={}), mock.patch.object(inputs, "recent_news", side_effect=ValueError("down")), mock.patch.object(inputs, "yahoo_profile", return_value={}):
             packet, sector = inputs.build_packet(self.CAND, "-", None, None, None, {})
         self.assertEqual(sector, "-")
         for name in ("sector", "sector_strength", "market_trend", "fundamentals", "news_last_30_days", "trading_activity"):

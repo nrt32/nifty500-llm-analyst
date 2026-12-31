@@ -11,7 +11,7 @@ import pandas as pd
 
 from nla.config import PRICE_DIR, UNIVERSE_CSV
 from nla.fundamentals import fetch_fundamentals
-from nla.sector import _canonical, _resolve_yahoo
+from nla.sector import _canonical
 from nla.tickertape import enrich_symbol
 
 NEWS_URL = "https://news.google.com/rss/search?q={query}&hl=en-IN&gl=IN&ceid=IN:en"
@@ -23,18 +23,21 @@ MARKET_INDEX = "^CRSLDX"  # Nifty 500
 
 SCREENER_FIELDS = {"roce": "roce_pct", "roe": "roe_pct", "stock p/e": "pe", "dividend yield": "dividend_yield_pct", "market cap": "market_cap_cr"}
 TICKERTAPE_FIELDS = {
-    "tt_debt_to_equity": "debt_to_equity",
     "tt_indpe": "industry_pe",
     "tt_pb": "price_to_book",
     "tt_indpb": "industry_price_to_book",
     "tt_beta": "beta",
-    "tt_revenue_growth_pct": "revenue_growth_pct",
-    "tt_profit_growth_pct": "profit_growth_pct",
+    "tt_revenue_growth_pct": "annual_revenue_growth_pct",
+    "tt_profit_growth_pct": "annual_profit_growth_pct",
     "tt_income_period": "latest_annual_period",
     "tt_growth_tag": "growth_vs_peers",
     "tt_profitability_tag": "profitability_vs_peers",
     "tt_valuation_tag": "valuation_vs_peers",
 }
+
+
+# Reported as missing when absent, because they decide most fundamental arguments.
+KEY_FUNDAMENTALS = ("roce_pct", "pe", "debt_to_equity", "latest_quarter_revenue_growth_yoy_pct", "latest_quarter_profit_growth_yoy_pct")
 
 
 def _pct(value) -> float | None:
@@ -51,6 +54,27 @@ def refresh_fundamentals(symbol: str) -> dict:
             print(f"inputs {symbol}: {fetch.__name__} failed: {exc}", file=sys.stderr)
         time.sleep(1)
     return payload
+
+
+def yahoo_profile(symbol: str) -> dict:
+    """Name, sector, debt and latest-quarter growth. Covers stocks Tickertape does not list."""
+    import yfinance as yf
+
+    try:
+        return yf.Ticker(f"{symbol}.NS").get_info() or {}
+    except Exception as exc:
+        print(f"inputs {symbol}: yahoo profile failed: {exc}", file=sys.stderr)
+        return {}
+
+
+def summarise_yahoo(info: dict) -> dict:
+    out = {}
+    if isinstance(info.get("debtToEquity"), (int, float)):
+        out["debt_to_equity"] = round(info["debtToEquity"] / 100, 2)  # Yahoo gives a percentage
+    for key, label in (("revenueGrowth", "latest_quarter_revenue_growth_yoy_pct"), ("earningsGrowth", "latest_quarter_profit_growth_yoy_pct")):
+        if isinstance(info.get(key), (int, float)):
+            out[label] = _pct(info[key])
+    return out
 
 
 def summarise_fundamentals(payload: dict) -> dict:
@@ -140,20 +164,18 @@ def build_packet(cand: dict, sector: str, rs: pd.DataFrame | None, market: dict 
     symbol = str(cand["symbol"])
     payload = refresh_fundamentals(symbol)
     tickertape = payload.get("tickertape") or {}
-    industry = tickertape.get("tt_gics_industry")
+    yahoo = yahoo_profile(symbol)
+    industry = yahoo.get("industry") or tickertape.get("tt_gics_industry")
     if sector in UNKNOWN_SECTOR:
-        if tickertape.get("tt_gics_sector"):
-            sector = _canonical(tickertape["tt_gics_sector"])
-        else:
-            sector, industry = _resolve_yahoo(symbol) or ("-", industry)
-    name = names.get(symbol) or tickertape.get("name")
+        sector = yahoo.get("sector") or _canonical(tickertape.get("tt_gics_sector") or "-")
+    name = names.get(symbol) or yahoo.get("longName") or tickertape.get("name")
     try:
         news = recent_news(symbol, name)
     except Exception as exc:
         print(f"inputs {symbol}: {exc}", file=sys.stderr)
         news = None
     gate = cand["_gate"]["detail"]
-    fundamentals = summarise_fundamentals(payload)
+    fundamentals = {**summarise_fundamentals(payload), **summarise_yahoo(yahoo)}
     packet = {
         "symbol": symbol,
         "company": name,
@@ -180,7 +202,7 @@ def build_packet(cand: dict, sector: str, rs: pd.DataFrame | None, market: dict 
     }
     missing = [k for k, v in packet.items() if v is None]
     if fundamentals:
-        missing += [f"fundamentals.{label}" for label in ("roce_pct", "pe", "debt_to_equity", "revenue_growth_pct", "profit_growth_pct") if label not in fundamentals]
+        missing += [f"fundamentals.{label}" for label in KEY_FUNDAMENTALS if label not in fundamentals]
     packet = {k: v for k, v in packet.items() if v is not None}
     packet["missing_data"] = missing
     return packet, sector
