@@ -5,21 +5,17 @@ METRICS_LOWER_BETTER = {"debt_to_equity", "pe"}
 
 
 def _sector_relative_scores(df: pd.DataFrame, sector_col: str = "sector") -> pd.DataFrame:
+    """Percentile within the sector, where 100 is always the best company. Neutral 50 below 3 companies."""
     out = df.copy()
     for metric in METRICS_HIGHER_BETTER | METRICS_LOWER_BETTER:
         if metric not in out.columns:
             continue
-        # sector-relative percentile, handling NaN
-        def ranker(g):
-            if g[metric].notna().sum() < 3:
-                return pd.Series([50.0] * len(g), index=g.index)
-            # for lower-better, invert ranking
-            ascending = metric in METRICS_LOWER_BETTER
-            # need to handle Financials D/E special case later
-            pct = g[metric].rank(pct=True, ascending=ascending) * 100
-            return pct
-
-        out[f"{metric}_pct"] = out.groupby(sector_col, group_keys=False).apply(ranker, include_groups=False)
+        values = pd.to_numeric(out[metric], errors="coerce")
+        if metric in METRICS_LOWER_BETTER:
+            values = values.where(values >= 0)  # a negative P/E or D/E means losses or negative equity, not "cheap"
+        groups = values.groupby(out[sector_col])
+        pct = groups.rank(pct=True, ascending=metric in METRICS_HIGHER_BETTER) * 100
+        out[f"{metric}_pct"] = pct.where(groups.transform("count") >= 3, 50.0)
     # Handle Financial Services D/E exclusion: set to neutral 50
     if "debt_to_equity_pct" in out.columns:
         mask = out[sector_col] == "Financial Services"
@@ -41,7 +37,7 @@ def compute_quality_scores(fundamentals: dict[str, dict], sector_map: pd.DataFra
         screener = payload.get("metrics", {}) if isinstance(payload, dict) else {}
         tt = payload.get("tickertape", {}) if isinstance(payload, dict) else {}
         # Extract with fallbacks
-        roce = screener.get("roce") if isinstance(screener.get("roce"), (int, float)) else tt.get("tt_roe")
+        roce = screener.get("roce") if isinstance(screener.get("roce"), (int, float)) else None
         roe = screener.get("roe") if isinstance(screener.get("roe"), (int, float)) else tt.get("tt_roe")
         # D/E from tickertape (now available), lower is better
         de = tt.get("tt_debt_to_equity")

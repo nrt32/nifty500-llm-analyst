@@ -97,7 +97,7 @@ def build_liquid_universe(
         raise ValueError("no usable rows in recent price parquets")
     long = pd.concat(frames, ignore_index=True)
     # Latest known series decides: BE/BZ names are priced for held positions but never newly bought.
-    long = long[long["symbol"].map(latest_series).fillna("EQ") == "EQ"]
+    long = long[[latest_series.get(s, "EQ") == "EQ" for s in long["symbol"]]]
     long = long[~long["symbol"].isin(load_etfs())]
     latest_close = long.groupby("symbol")["close"].last()
     grouped = long.groupby("symbol")["turnover_cr"].agg(median="median", days="count")

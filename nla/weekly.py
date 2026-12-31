@@ -13,7 +13,7 @@ from nla.factors import momentum_ranks
 from nla.history import load_close_history, refresh_from_daily
 from nla.ledger import apply_portfolio_limits, ledger_stats, load_ledger, log_tranche
 from nla.report import write_report
-from nla.sector import cycle_stage_label, load_sector_map, register_pending_symbols, relative_strength
+from nla.sector import cycle_stage_label, load_sector_map, map_new_symbols, relative_strength
 from nla.site import build_site
 from nla.universe import load_active_symbols
 
@@ -322,9 +322,9 @@ def _run(slug: str) -> None:
     except Exception:
         pass
     try:
-        register_pending_symbols(load_active_symbols())
-    except Exception:
-        pass
+        print(f"sectors added for new stocks: {map_new_symbols(load_active_symbols())}")
+    except Exception as exc:
+        print(f"sector lookup failed: {exc}")
     hist = load_close_history()
     try:
         active = set(load_active_symbols())

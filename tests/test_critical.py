@@ -9,7 +9,7 @@ from unittest import mock
 
 import pandas as pd
 
-from nla import corporate, entry, exits, history, ingest, inputs, ledger, llm_client, models, scorecard, tickertape, universe
+from nla import corporate, entry, exits, history, ingest, inputs, ledger, llm_client, models, quality, scorecard, tickertape, universe
 
 def scored(score, model=("p", "m")):
     return {"score": score, "reason": "r", "model": model if score is not None else None}
@@ -232,6 +232,37 @@ class Splits(SplitCase):
         self.assertEqual(found, {"SPLIT": 0.5, "BONUS": 0.8})
         volume = corporate.adjust_volume(pd.DataFrame({"symbol": ["SPLIT", "CALM"], "volume": [100, 100]}), "2026-01-05").volume
         self.assertEqual(list(volume), [200, 100])
+
+
+class TrendBreak(LedgerCase):
+    def test_works_from_the_first_days_of_holding(self):
+        days = [d.date() for d in pd.bdate_range(end="2026-01-05", periods=80)]
+        later = [date(2026, 1, 6), date(2026, 1, 7), date(2026, 1, 8)]
+        hist = pd.DataFrame({"symbol": "AAA", "date": days + later, "close": [100.0] * 80 + [97.0, 97.0, 97.0]})
+        self.write_ledger()
+        for d in ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08"):
+            self.bar(d, 97, 96, 97)
+        with mock.patch("nla.history.load_close_history", return_value=hist):
+            self.assertEqual(exits.run_exit_checks("2026-01-08", self.dir)["trend_break"], 1)
+        self.assertEqual(ledger.load_ledger().iloc[0].exit_date, "2026-01-07")
+
+
+class Pullback(unittest.TestCase):
+    def test_pullback_needs_a_recent_low_near_the_average(self):
+        closes = [100 + i * 0.5 + (i % 3) for i in range(150)] + [172, 171, 173]
+        hist = pd.DataFrame({"symbol": "AAA", "date": pd.bdate_range("2026-01-01", periods=len(closes)), "close": closes})
+        self.assertEqual(entry.technical_gate(hist, "AAA", 1.0, [170.0])["detail"]["style"], "PULLBACK")
+        self.assertEqual(entry.technical_gate(hist, "AAA", 1.0, [185.0])["detail"]["style"], "")
+        self.assertEqual(entry.technical_gate(hist, "AAA", 1.0, None)["detail"]["style"], "")
+
+
+class Quality(unittest.TestCase):
+    def test_better_companies_score_higher(self):
+        df = pd.DataFrame({"sector": "X", "roce": [5, 15, 30], "pe": [60, 20, 10], "debt_to_equity": [2, 1, -1]})
+        out = quality._sector_relative_scores(df)
+        self.assertEqual(list(out["roce_pct"].rank()), [1, 2, 3])
+        self.assertEqual(list(out["pe_pct"].rank()), [1, 2, 3])
+        self.assertTrue(pd.isna(quality._sector_relative_scores(pd.concat([df, df.head(1)]))["debt_to_equity_pct"].iloc[2]))
 
 
 class Holidays(unittest.TestCase):

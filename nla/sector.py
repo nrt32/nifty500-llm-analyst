@@ -59,8 +59,6 @@ def _resolve_tickertape_sector(symbol: str) -> str | None:
         hit = (exact or [None])[-1] if exact else (stocks[0] if stocks else None)
         if hit and hit.get("match") == "EXACT":
             return str(hit.get("sector") or "") or None
-        if hit:
-            return f"{hit.get('sector')}?".replace("??", "?")
     except Exception:
         return None
     return None
@@ -125,14 +123,6 @@ def build_static_map(symbols: list[str], delay: float = POLITE_DELAY_SEC) -> tup
             continue
         resolved = _resolve(symbol)
         if resolved is None:
-            pending = pd.DataFrame([{"symbol": symbol, "reason": "unresolved"}])
-            SECTOR_PENDING_CSV.parent.mkdir(parents=True, exist_ok=True)
-            if SECTOR_PENDING_CSV.exists():
-                existing = pd.read_csv(SECTOR_PENDING_CSV)
-                if symbol in set(existing["symbol"].astype(str)):
-                    continue
-                pending = pd.concat([existing, pending], ignore_index=True)
-            pending.to_csv(SECTOR_PENDING_CSV, index=False)
             known.add(symbol)
             skipped += 1
             time.sleep(delay)
@@ -186,21 +176,20 @@ def sector_for(symbol: str, smap: pd.DataFrame | None = None) -> str:
 
 
 def register_pending_symbols(symbols: list[str]) -> int:
-    smap = load_sector_map()
-    known = set(smap["symbol"].astype(str))
-    fresh = [str(s).upper() for s in symbols if str(s).upper() not in known]
-    if not fresh:
-        return 0
-    pending = pd.DataFrame([{"symbol": s, "reason": "new-in-universe"} for s in fresh])
-    SECTOR_PENDING_CSV.parent.mkdir(parents=True, exist_ok=True)
-    if SECTOR_PENDING_CSV.exists():
-        existing = pd.read_csv(SECTOR_PENDING_CSV)
-        fresh = [s for s in fresh if s not in set(existing["symbol"].astype(str))]
-        if not fresh:
-            return 0
-        pending = pd.concat([existing, pd.DataFrame([{"symbol": s, "reason": "new-in-universe"} for s in fresh])], ignore_index=True)
-    pending.to_csv(SECTOR_PENDING_CSV, index=False)
-    return len(fresh)
+    """Rewrite the pending file with every active symbol that still has no sector. Returns how many there are."""
+    known = set(load_sector_map()["symbol"].astype(str))
+    pending = sorted({str(s).upper() for s in symbols} - known)
+    pd.DataFrame({"symbol": pending, "reason": "no-sector-found"}).to_csv(SECTOR_PENDING_CSV, index=False)
+    return len(pending)
+
+
+def map_new_symbols(symbols: list[str], limit: int = 40) -> int:
+    """Look up sectors for newly listed or newly liquid stocks, a limited number per run."""
+    known = set(load_sector_map()["symbol"].astype(str))
+    fresh = [s for s in symbols if s not in known][:limit]
+    added = build_static_map(fresh)[0] if fresh else 0
+    register_pending_symbols(symbols)
+    return added
 
 
 def relative_strength(prices: pd.DataFrame, sector_map: pd.DataFrame) -> pd.DataFrame:

@@ -3,6 +3,7 @@ symbol,sector,industry,source
 3MINDIA,Industrials,Conglomerates,yahoo
 63MOONS,Technology,Software - Application,yahoo
 AADHARHFC,Financial Services,Mortgage Finance,yahoo
+AARTIDRUGS,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 AARTIIND,Basic Materials,Specialty Chemicals,yahoo
 AARTIPHARM,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 AAVAS,Financial Services,Mortgage Finance,yahoo
@@ -11,10 +12,12 @@ ABBOTINDIA,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 ABCAPITAL,Financial Services,Financial Conglomerates,yahoo
 ABDL,Consumer Defensive,Beverages - Wineries & Distilleries,yahoo
 ABFRL,Consumer Cyclical,Apparel Manufacturing,yahoo
+ABLBL,Consumer Cyclical,Apparel Retail,yahoo
 ABREL,Real Estate,Real Estate Services,yahoo
 ABSLAMC,Financial Services,Asset Management,yahoo
 ACC,Basic Materials,Building Materials,yahoo
 ACE,Industrials,Farm & Heavy Construction Machinery,yahoo
+ACI,Basic Materials,Chemicals,yahoo
 ACMESOLAR,Utilities,Utilities - Renewable,yahoo
 ACUTAAS,Basic Materials,Specialty Chemicals,yahoo
 ADANIENSOL,Utilities,Utilities - Independent Power Producers,yahoo
@@ -35,11 +38,15 @@ AFFLE,Communication Services,Advertising Agencies,yahoo
 AGARWALEYE,Healthcare,Medical Instruments & Supplies,yahoo
 AGI,Consumer Cyclical,Packaging & Containers,yahoo
 AGIIL,Real Estate,Real Estate - Development,yahoo
+AHCL,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 AHLUCONT,Industrials,Engineering & Construction,yahoo
 AIAENG,Industrials,Specialty Industrial Machinery,yahoo
 AIIL,Financial Services,Capital Markets,yahoo
 AJANTPHARM,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+AJAXENGG,Industrials,Farm & Heavy Construction Machinery,yahoo
+AJMERA,Real Estate,Real Estate - Development,yahoo
 AKUMS,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+ALEMBICLTD,Real Estate,Real Estate - Development,yahoo
 ALGOQUANT,Financial Services,Capital Markets,yahoo
 ALIVUS,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 ALKEM,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
@@ -55,10 +62,12 @@ ANGELONE,Financial Services,Capital Markets,yahoo
 ANTELOPUS,Energy,Oil & Gas E&P,yahoo
 ANTHEM,Healthcare,Biotechnology,yahoo
 ANURAS,Basic Materials,Specialty Chemicals,yahoo
+AONESTEELS,Basic Materials,Steel,yahoo
 APARINDS,Industrials,Electrical Equipment & Parts,yahoo
 APCOTEXIND,Basic Materials,Specialty Chemicals,yahoo
 APEX,Consumer Defensive,Farm Products,yahoo
 APLAPOLLO,Basic Materials,Steel,yahoo
+APLLTD,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 APOLLO,Industrials,Aerospace & Defense,yahoo
 APOLLOHOSP,Healthcare,Medical Care Facilities,yahoo
 APOLLOPIPE,Industrials,Building Products & Equipment,yahoo
@@ -68,11 +77,14 @@ ARDEE,Industrials,Metal Fabrication,yahoo
 ARE&M,Industrials,Electrical Equipment & Parts,yahoo
 ARFIN,Basic Materials,Aluminum,yahoo
 ARIS,Industrials,Engineering & Construction,yahoo
+ARMEE,Technology,Information Technology Services,yahoo
 ARSSBL,Financial Services,Financial Conglomerates,yahoo
+ARTEMISMED,Healthcare,Health Care Providers & Services,manual
 ARVIND,Consumer Cyclical,Textile Manufacturing,yahoo
 ARVINDFASN,Consumer Cyclical,Apparel Retail,yahoo
 ASAHIINDIA,Consumer Cyclical,Auto Parts,yahoo
 ASHAPURMIN,Basic Materials,Other Industrial Metals & Mining,yahoo
+ASHOKA,Industrials,Engineering & Construction,yahoo
 ASHOKLEY,Industrials,Farm & Heavy Construction Machinery,yahoo
 ASIANENE,Energy,Oil & Gas Equipment & Services,yahoo
 ASIANPAINT,Basic Materials,Specialty Chemicals,yahoo
@@ -88,6 +100,7 @@ ATHERENERG,Consumer Cyclical,Auto Manufacturers,yahoo
 ATLANTAELE,Industrials,Electrical Equipment & Parts,yahoo
 ATUL,Basic Materials,Specialty Chemicals,yahoo
 AUBANK,Financial Services,Banks - Regional,yahoo
+AUGMONT,Consumer Cyclical,Luxury Goods,yahoo
 AURIONPRO,Technology,Software - Application,yahoo
 AUROPHARMA,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 AVADHSUGAR,Consumer Defensive,Confectioners,yahoo
@@ -95,13 +108,16 @@ AVALON,Technology,Electronic Components,yahoo
 AVANTEL,Technology,Communication Equipment,yahoo
 AVANTIFEED,Consumer Defensive,Packaged Foods,yahoo
 AVL,Consumer Cyclical,Specialty Retail,yahoo
+AWFIS,Industrials,Rental & Leasing Services,yahoo
 AWL,Consumer Defensive,Packaged Foods,yahoo
 AXISBANK,Financial Services,Banks - Regional,yahoo
 AXISCADES,Industrials,Engineering & Construction,yahoo
+AYE,Financial Services,Credit Services,yahoo
 AZAD,Industrials,Specialty Industrial Machinery,yahoo
 BAJAJ-AUTO,Consumer Cyclical,Auto Manufacturers,yahoo
 BAJAJCON,Consumer Defensive,Household & Personal Products,yahoo
 BAJAJFINSV,Financial Services,Financial Conglomerates,yahoo
+BAJAJHCARE,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 BAJAJHFL,Financial Services,Mortgage Finance,yahoo
 BAJAJHIND,Consumer Defensive,Confectioners,yahoo
 BAJAJHLDNG,Financial Services,Asset Management,yahoo
@@ -135,15 +151,18 @@ BHARTIARTL,Communication Services,Telecom Services,yahoo
 BHARTIHEXA,Communication Services,Telecom Services,yahoo
 BHEL,Industrials,Specialty Industrial Machinery,yahoo
 BI,Consumer Cyclical,Packaging & Containers,yahoo
+BIKAJI,Consumer Defensive,Packaged Foods,yahoo
 BIOCON,Healthcare,Biotechnology,yahoo
 BLACKBUCK,Technology,Software - Application,yahoo
 BLEL,Basic Materials,Steel,yahoo
 BLS,Industrials,Specialty Business Services,yahoo
 BLSE,Industrials,Specialty Business Services,yahoo
+BLSPOLY,Industrials,Electrical Equipment & Parts,yahoo
 BLUEJET,Healthcare,Biotechnology,yahoo
 BLUESTARCO,Industrials,Building Products & Equipment,yahoo
 BLUESTONE,Consumer Cyclical,Luxury Goods,yahoo
 BLUSPRING,Industrials,Specialty Business Services,yahoo
+BONFIG,Industrials,Specialty Industrial Machinery,yahoo
 BORORENEW,Technology,Solar,yahoo
 BOSCH-HCIL,Consumer Cyclical,"Furnishings, Fixtures & Appliances",yahoo
 BOSCHLTD,Consumer Cyclical,Auto Parts,yahoo
@@ -160,14 +179,17 @@ CANBK,Financial Services,Banks - Regional,yahoo
 CANFINHOME,Financial Services,Mortgage Finance,yahoo
 CANHLIFE,Financial Services,Insurance - Life,yahoo
 CANTABIL,Consumer Cyclical,Apparel Manufacturing,yahoo
+CAPACITE,Industrials,Engineering & Construction,yahoo
 CAPILLARY,Technology,Software - Infrastructure,yahoo
 CAPLIPOINT,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 CARBORUNIV,Industrials,Conglomerates,yahoo
 CARERATING,Financial Services,Financial Data & Stock Exchanges,yahoo
+CARRARO,Consumer Cyclical,Auto Parts,yahoo
 CARTRADE,Consumer Cyclical,Auto & Truck Dealerships,yahoo
 CARYSIL,Consumer Cyclical,"Furnishings, Fixtures & Appliances",yahoo
 CASHIETF,Etf,EQUITY,yahoo
 CASTROLIND,Energy,Oil & Gas Refining & Marketing,yahoo
+CCAVENUE,Technology,Software - Infrastructure,yahoo
 CCL,Consumer Defensive,Packaged Foods,yahoo
 CDSL,Financial Services,Capital Markets,yahoo
 CEATLTD,Consumer Cyclical,Auto Parts,yahoo
@@ -176,12 +198,14 @@ CELLO,Consumer Cyclical,"Furnishings, Fixtures & Appliances",yahoo
 CEMPRO,Industrials,Engineering & Construction,yahoo
 CENTRALBK,Financial Services,Banks - Regional,yahoo
 CENTUM,Technology,Electronic Components,yahoo
+CENTURYPLY,Basic Materials,Lumber & Wood Production,yahoo
 CESC,Utilities,Utilities - Regulated Electric,yahoo
 CEWATER,Utilities,Utilities - Regulated Water,yahoo
 CGCL,Financial Services,Credit Services,yahoo
 CGPOWER,Industrials,Electrical Equipment & Parts,yahoo
 CHALET,Consumer Cyclical,Lodging,yahoo
 CHAMBLFERT,Basic Materials,Agricultural Inputs,yahoo
+CHEMPLASTS,Basic Materials,Chemicals,yahoo
 CHENNPETRO,Energy,Oil & Gas Refining & Marketing,yahoo
 CHOICEIN,Financial Services,Capital Markets,yahoo
 CHOLAFIN,Financial Services,Credit Services,yahoo
@@ -205,6 +229,7 @@ CONCORDBIO,Healthcare,Biotechnology,yahoo
 CONFIPET,Energy,Oil & Gas Refining & Marketing,yahoo
 CORDELIA,Industrials,Marine Shipping,yahoo
 COROMANDEL,Basic Materials,Agricultural Inputs,yahoo
+CORONA,Healthcare,Drug Manufacturers - General,yahoo
 CPPLUS,Industrials,Building Products & Equipment,yahoo
 CPSEETF,Etf,EQUITY,yahoo
 CRAFTSMAN,Consumer Cyclical,Auto Parts,yahoo
@@ -212,6 +237,7 @@ CRAMC,Financial Services,Asset Management,yahoo
 CREDITACC,Financial Services,Credit Services,yahoo
 CRISIL,Financial Services,Financial Data & Stock Exchanges,yahoo
 CROMPTON,Consumer Cyclical,"Furnishings, Fixtures & Appliances",yahoo
+CRYSTALCP,Basic Materials,Agricultural Inputs,yahoo
 CSBBANK,Financial Services,Banks - Regional,yahoo
 CUB,Financial Services,Banks - Regional,yahoo
 CUMMINSIND,Industrials,Specialty Industrial Machinery,yahoo
@@ -227,35 +253,48 @@ DBREALTY,Real Estate,Real Estate - Development,yahoo
 DCAL,Healthcare,Biotechnology,yahoo
 DCBBANK,Financial Services,Banks - Regional,yahoo
 DCMSHRIRAM,Industrials,Conglomerates,yahoo
+DCXINDIA,Industrials,Aerospace & Defense,yahoo
 DECNGOLD,Basic Materials,Gold,yahoo
 DEEDEV,Industrials,Metal Fabrication,yahoo
+DEEPA,Consumer Cyclical,Luxury Goods,yahoo
 DEEPAKFERT,Basic Materials,Chemicals,yahoo
 DEEPAKNTR,Basic Materials,Chemicals,yahoo
 DEEPINDS,Energy,Oil & Gas E&P,yahoo
 DELHIVERY,Industrials,Integrated Freight & Logistics,yahoo
+DELTACORP,Consumer Cyclical,Resorts & Casinos,yahoo
 DEVYANI,Consumer Cyclical,Restaurants,yahoo
 DHAMPURSUG,Consumer Defensive,Confectioners,yahoo
+DHANBANK,Financial Services,Banks - Regional,yahoo
 DHOOTTRANS,Consumer Cyclical,Auto Parts,yahoo
+DIACABS,Industrials,Specialty Industrial Machinery,yahoo
+DIFFNKG,Industrials,Specialty Industrial Machinery,yahoo
 DIVGIITTS,Consumer Cyclical,Auto Parts,yahoo
 DIVISLAB,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 DIXON,Technology,Consumer Electronics,yahoo
 DLF,Real Estate,Real Estate - Development,yahoo
 DMART,Consumer Defensive,Discount Stores,yahoo
 DOLPHIN,Energy,Oil & Gas Equipment & Services,yahoo
+DOMS,Industrials,Business Equipment & Supplies,yahoo
 DREDGECORP,Industrials,Engineering & Construction,yahoo
 DRREDDY,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+DSSL,Technology,Information Technology Services,yahoo
 DWARKESH,Consumer Defensive,Confectioners,yahoo
 DYCL,Industrials,Electrical Equipment & Parts,yahoo
 DYNAMATECH,Consumer Cyclical,Auto Parts,yahoo
+E2E,Technology,Software - Infrastructure,yahoo
 EBGNG,Technology,Computer Hardware,yahoo
 ECLERX,Technology,Information Technology Services,yahoo
+EDELALTS,Financial Services,Asset Management,yahoo
 EDELWEISS,Financial Services,Financial Conglomerates,yahoo
 EFCIL,Real Estate,Real Estate Services,yahoo
 EICHERMOT,Consumer Cyclical,Auto Manufacturers,yahoo
 EIDPARRY,Basic Materials,Agricultural Inputs,yahoo
 EIEL,Industrials,Engineering & Construction,yahoo
+EIHOTEL,Consumer Cyclical,Lodging,yahoo
 EIMCOELECO,Industrials,Farm & Heavy Construction Machinery,yahoo
 ELECON,Industrials,Specialty Industrial Machinery,yahoo
+ELECTCAST,Industrials,Building Products & Equipment,yahoo
+ELEVATE,Consumer Cyclical,Lodging,yahoo
 ELGIEQUIP,Industrials,Specialty Industrial Machinery,yahoo
 ELLEN,Basic Materials,Chemicals,yahoo
 EMAMILTD,Consumer Defensive,Household & Personal Products,yahoo
@@ -265,6 +304,7 @@ EMIL,Consumer Cyclical,Specialty Retail,yahoo
 EMMVEE,Technology,Solar,yahoo
 EMSLIMITED,Industrials,Engineering & Construction,yahoo
 EMUDHRA,Technology,Software - Application,yahoo
+ENCUBE,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 ENDURANCE,Consumer Cyclical,Auto Parts,yahoo
 ENGINERSIN,Industrials,Engineering & Construction,yahoo
 ENRIN,Utilities,Utilities - Renewable,yahoo
@@ -275,12 +315,14 @@ EPL,Consumer Cyclical,Packaging & Containers,yahoo
 EQUITASBNK,Financial Services,Banks - Regional,yahoo
 ERIS,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 ESCORTS,Industrials,Farm & Heavy Construction Machinery,yahoo
+ESDS,Technology,Information Technology Services,yahoo
 ETERNAL,Consumer Cyclical,Internet Retail,yahoo
 ETHOSLTD,Consumer Cyclical,Luxury Goods,yahoo
 EUREKAFORB,Consumer Cyclical,"Furnishings, Fixtures & Appliances",yahoo
 EXICOM,Industrials,Electrical Equipment & Parts,yahoo
 EXIDEIND,Consumer Cyclical,Auto Parts,yahoo
 FACT,Basic Materials,Agricultural Inputs,yahoo
+FAZE3Q,Consumer Cyclical,Textile Manufacturing,yahoo
 FCL,Basic Materials,Specialty Chemicals,yahoo
 FEDERALBNK,Financial Services,Banks - Regional,yahoo
 FEDFINA,Financial Services,Credit Services,yahoo
@@ -288,6 +330,7 @@ FIEMIND,Consumer Cyclical,Auto Parts,yahoo
 FILATEX,Consumer Cyclical,Textile Manufacturing,yahoo
 FINCABLES,Industrials,Electrical Equipment & Parts,yahoo
 FINEORG,Basic Materials,Specialty Chemicals,yahoo
+FINPIPE,Industrials,Building Products & Equipment,yahoo
 FIRSTCRY,Consumer Cyclical,Internet Retail,yahoo
 FIVESTAR,Financial Services,Credit Services,yahoo
 FLUOROCHEM,Basic Materials,Specialty Chemicals,yahoo
@@ -295,26 +338,34 @@ FMCGIETF,Etf,EQUITY,yahoo
 FORCEMOT,Consumer Cyclical,Auto Manufacturers,yahoo
 FORTIS,Healthcare,Medical Care Facilities,yahoo
 FRACTAL,Technology,Software - Infrastructure,yahoo
+FREDUN,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 FSL,Technology,Information Technology Services,yahoo
 FUSION,Financial Services,Credit Services,yahoo
 GABRIEL,Consumer Cyclical,Auto Parts,yahoo
 GAEL,Consumer Defensive,Packaged Foods,yahoo
 GAIL,Utilities,Utilities - Regulated Gas,yahoo
+GALAPREC,Industrials,Specialty Industrial Machinery,yahoo
 GALAXYSURF,Basic Materials,Specialty Chemicals,yahoo
+GALLANTT,Basic Materials,Steel,yahoo
 GANDHAR,Energy,Oil & Gas Refining & Marketing,yahoo
 GANECOS,Consumer Cyclical,Textile Manufacturing,yahoo
+GATEWAY,Industrials,Integrated Freight & Logistics,yahoo
 GCSL,Financial Services,Capital Markets,yahoo
 GENESYS,Technology,Software - Application,yahoo
 GENUSPOWER,Industrials,Electrical Equipment & Parts,yahoo
 GESHIP,Industrials,Marine Shipping,yahoo
+GHCL,Basic Materials,Chemicals,yahoo
 GHCLTEXTIL,Consumer Cyclical,Textile Manufacturing,yahoo
 GICRE,Financial Services,Insurance - Reinsurance,yahoo
 GILLETTE,Consumer Defensive,Household & Personal Products,yahoo
 GIPCL,Utilities,Utilities - Regulated Electric,yahoo
+GKENERGY,Utilities,Utilities - Renewable,yahoo
 GKSL,Healthcare,Medical Care Facilities,yahoo
 GLAND,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+GLASSWALL,Industrials,Engineering & Construction,yahoo
 GLAXO,Healthcare,Drug Manufacturers - General,yahoo
 GLENMARK,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+GLOBUSSPR,Consumer Defensive,Beverages - Wineries & Distilleries,yahoo
 GMDCLTD,Energy,Thermal Coal,yahoo
 GMMPFAUDLR,Industrials,Specialty Industrial Machinery,yahoo
 GMRAIRPORT,Industrials,Airports & Air Services,yahoo
@@ -346,14 +397,17 @@ GRAPHITE,Industrials,Electrical Equipment & Parts,yahoo
 GRASIM,Basic Materials,Building Materials,yahoo
 GRAVITA,Industrials,Metal Fabrication,yahoo
 GREAVESCOT,Industrials,Specialty Industrial Machinery,yahoo
+GRINDWELL,Industrials,Building Products & Equipment,yahoo
 GRMOVER,Consumer Defensive,Packaged Foods,yahoo
 GROWW,Financial Services,Capital Markets,yahoo
 GRSE,Industrials,Aerospace & Defense,yahoo
 GRWRHITECH,Basic Materials,Specialty Chemicals,yahoo
 GSFC,Basic Materials,Agricultural Inputs,yahoo
 GSPCROP,Basic Materials,Agricultural Inputs,yahoo
+GSPLTRANS,Energy,Oil & Gas Midstream,yahoo
 GUJENERGY,Utilities,Utilities - Regulated Gas,yahoo
 GUJTHEM,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+GUJVICTORY,Basic Materials,Copper,yahoo
 GVPIL,Industrials,Engineering & Construction,yahoo
 GVT&D,Industrials,Specialty Industrial Machinery,yahoo
 HAL,Industrials,Aerospace & Defense,yahoo
@@ -372,11 +426,18 @@ HDFCGOLD,Etf,EQUITY,yahoo
 HDFCLIFE,Financial Services,Insurance - Life,yahoo
 HDFCSILVER,Etf,EQUITY,yahoo
 HDFCSML250,Etf,EQUITY,yahoo
+HDFIRE,Industrials,Specialty Industrial Machinery,yahoo
 HEG,Industrials,Electrical Equipment & Parts,yahoo
+HEGAM,Industrials,Electrical Equipment & Parts,yahoo
+HEGRAPHITE,Industrials,Electrical Equipment & Parts,yahoo
 HERITGFOOD,Consumer Defensive,Packaged Foods,yahoo
 HEROMOTOCO,Consumer Cyclical,Auto Manufacturers,yahoo
+HEROMOTORS,Consumer Cyclical,Auto Parts,yahoo
 HEXT,Technology,Information Technology Services,yahoo
 HFCL,Technology,Communication Equipment,yahoo
+HGINFRA,Industrials,Engineering & Construction,yahoo
+HIKAL,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+HIMATSEIDE,Consumer Cyclical,Textile Manufacturing,yahoo
 HINDALCO,Basic Materials,Aluminum,yahoo
 HINDCOPPER,Basic Materials,Copper,yahoo
 HINDOILEXP,Energy,Oil & Gas E&P,yahoo
@@ -384,19 +445,24 @@ HINDPETRO,Energy,Oil & Gas Refining & Marketing,yahoo
 HINDUNILVR,Consumer Defensive,Household & Personal Products,yahoo
 HINDZINC,Basic Materials,Other Industrial Metals & Mining,yahoo
 HIRECT,Industrials,Electrical Equipment & Parts,yahoo
+HITECH,Basic Materials,Steel,yahoo
 HLEGLAS,Industrials,Specialty Industrial Machinery,yahoo
 HMAAGRO,Consumer Defensive,Packaged Foods,yahoo
 HNDFDS,Industrials,Conglomerates,yahoo
 HOMEFIRST,Financial Services,Mortgage Finance,yahoo
 HONASA,Consumer Defensive,Household & Personal Products,yahoo
 HONAUT,Industrials,Electrical Equipment & Parts,yahoo
+HORIZONIND,Real Estate,Real Estate - Development,yahoo
+HPL,Industrials,Electrical Equipment & Parts,yahoo
 HSCL,Basic Materials,Specialty Chemicals,yahoo
+HUBTOWN,Real Estate,Real Estate - Development,yahoo
 HUDCO,Financial Services,Credit Services,yahoo
 HYUNDAI,Consumer Cyclical,Auto Manufacturers,yahoo
 IBULLSLTD,Real Estate,Real Estate - Development,yahoo
 ICICIAMC,Financial Services,Asset Management,yahoo
 ICICIBANK,Financial Services,Banks - Regional,yahoo
 ICICIGI,Financial Services,Insurance - Diversified,yahoo
+ICICILIFE,Financial Services,Insurance - Life,yahoo
 ICICIPRULI,Financial Services,Insurance - Life,yahoo
 ICIL,Consumer Cyclical,Textile Manufacturing,yahoo
 ICRA,Financial Services,Financial Data & Stock Exchanges,yahoo
@@ -407,17 +473,23 @@ IEX,Financial Services,Capital Markets,yahoo
 IFCI,Financial Services,Credit Services,yahoo
 IGIL,Basic Materials,Other Precious Metals & Mining,yahoo
 IGL,Utilities,Utilities - Regulated Gas,yahoo
+IGLSPIRITS,Consumer Defensive,Beverages - Wineries & Distilleries,yahoo
 IIFL,Financial Services,Credit Services,yahoo
+IIFLCAPS,Financial Services,Capital Markets,yahoo
 IKS,Healthcare,Health Information Services,yahoo
 IMFA,Basic Materials,Other Industrial Metals & Mining,yahoo
+INA,Technology,Solar,yahoo
+INCRDFIN,Financial Services,Credit Services,yahoo
 INDGN,Healthcare,Health Information Services,yahoo
 INDHOTEL,Consumer Cyclical,Lodging,yahoo
+INDIACEM,Basic Materials,Building Materials,yahoo
 INDIAGLYCO,Basic Materials,Chemicals,yahoo
 INDIAMART,Communication Services,Internet Content & Information,yahoo
 INDIANB,Financial Services,Banks - Regional,yahoo
 INDIGO,Industrials,Airlines,yahoo
 INDIGOPNTS,Basic Materials,Specialty Chemicals,yahoo
 INDOBORAX,Basic Materials,Chemicals,yahoo
+INDOCO,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 INDOMIM,Industrials,Metal Fabrication,yahoo
 INDOTECH,Industrials,Electrical Equipment & Parts,yahoo
 INDSWFTLAB,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
@@ -428,6 +500,7 @@ INGERRAND,Industrials,Specialty Industrial Machinery,yahoo
 INOXGREEN,Utilities,Utilities - Renewable,yahoo
 INOXINDIA,Industrials,Specialty Industrial Machinery,yahoo
 INOXWIND,Industrials,Specialty Industrial Machinery,yahoo
+INTEGRIS,Healthcare,Medical Devices,yahoo
 INTELLECT,Technology,Software - Application,yahoo
 INTERARCH,Industrials,Engineering & Construction,yahoo
 IOB,Financial Services,Banks - Regional,yahoo
@@ -444,11 +517,17 @@ ISGEC,Industrials,Specialty Industrial Machinery,yahoo
 ITBEES,Etf,EQUITY,yahoo
 ITC,Consumer Defensive,Tobacco,yahoo
 ITCHOTELS,Consumer Cyclical,Resorts & Casinos,yahoo
+ITI,Technology,Communication Equipment,yahoo
+IVALUE,Technology,Information Technology Services,yahoo
 IXIGO,Consumer Cyclical,Travel Services,yahoo
 IZMO,Technology,Software - Application,yahoo
 J&KBANK,Financial Services,Banks - Regional,yahoo
+JAIBALAJI,Basic Materials,Steel,yahoo
 JAINREC,Basic Materials,Other Industrial Metals & Mining,yahoo
 JAMNAAUTO,Consumer Cyclical,Auto Parts,yahoo
+JASH,Industrials,Specialty Industrial Machinery,yahoo
+JAYBARMARU,Consumer Cyclical,Auto Parts,yahoo
+JAYKAY,Industrials,Specialty Business Services,yahoo
 JAYNECOIND,Basic Materials,Steel,yahoo
 JBMA,Consumer Cyclical,Auto Parts,yahoo
 JGCHEM,Basic Materials,Other Industrial Metals & Mining,yahoo
@@ -456,17 +535,21 @@ JINDALSAW,Basic Materials,Steel,yahoo
 JINDALSTEL,Basic Materials,Steel,yahoo
 JINDRILL,Energy,Oil & Gas Equipment & Services,yahoo
 JIOFIN,Financial Services,Asset Management,yahoo
+JISLJALEQS,Industrials,Conglomerates,yahoo
 JKCEMENT,Basic Materials,Building Materials,yahoo
 JKLAKSHMI,Basic Materials,Building Materials,yahoo
 JKPAPER,Basic Materials,Paper & Paper Products,yahoo
 JKTYRE,Consumer Cyclical,Auto Parts,yahoo
+JLHL,Healthcare,Medical Care Facilities,yahoo
 JMFINANCIL,Financial Services,Capital Markets,yahoo
 JNKINDIA,Industrials,Specialty Industrial Machinery,yahoo
 JNPR,Utilities,Utilities - Renewable,yahoo
+JPL,Technology,Software - Infrastructure,yahoo
 JSFB,Financial Services,Banks - Regional,yahoo
 JSL,Basic Materials,Steel,yahoo
 JSLL,Healthcare,Medical Care Facilities,yahoo
 JSWCEMENT,Basic Materials,Building Materials,yahoo
+JSWDULUX,Basic Materials,Specialty Chemicals,yahoo
 JSWENERGY,Utilities,Utilities - Independent Power Producers,yahoo
 JSWINFRA,Industrials,Marine Shipping,yahoo
 JSWSTEEL,Basic Materials,Steel,yahoo
@@ -482,7 +565,10 @@ JYOTHYLAB,Consumer Defensive,Household & Personal Products,yahoo
 JYOTICNC,Industrials,Specialty Industrial Machinery,yahoo
 KABRAEXTRU,Industrials,Specialty Industrial Machinery,yahoo
 KAJARIACER,Industrials,Building Products & Equipment,yahoo
+KALAMANDIR,Consumer Cyclical,Apparel Retail,yahoo
 KALYANKJIL,Consumer Cyclical,Luxury Goods,yahoo
+KANOHAR,Industrials,Electrical Equipment & Parts,yahoo
+KARAMTARA,Technology,Solar,yahoo
 KARURVYSYA,Financial Services,Banks - Regional,yahoo
 KAYNES,Technology,Electronic Components,yahoo
 KDDL,Consumer Cyclical,Luxury Goods,yahoo
@@ -503,6 +589,7 @@ KLBRENG-B,Industrials,Specialty Industrial Machinery,yahoo
 KMEW,Industrials,Marine Shipping,yahoo
 KNACK,Consumer Cyclical,Packaging & Containers,yahoo
 KNRCON,Industrials,Engineering & Construction,yahoo
+KOPRAN,Healthcare,Drug Manufacturers - General,yahoo
 KOTAKBANK,Financial Services,Banks - Regional,yahoo
 KPEL,Industrials,Engineering & Construction,yahoo
 KPIGREEN,Utilities,Utilities - Renewable,yahoo
@@ -522,6 +609,7 @@ KSHINTL,Industrials,Electrical Equipment & Parts,yahoo
 KTKBANK,Financial Services,Banks - Regional,yahoo
 KUSUMGAR,Consumer Cyclical,Textile Manufacturing,yahoo
 KWIL,Consumer Defensive,Packaged Foods,yahoo
+LALITHAA,Consumer Cyclical,Luxury Goods,yahoo
 LALPATHLAB,Healthcare,Diagnostics & Research,yahoo
 LASERPOWER,Industrials,Electrical Equipment & Parts,yahoo
 LATENTVIEW,Industrials,Consulting Services,yahoo
@@ -549,12 +637,15 @@ LLOYDSENT,Basic Materials,Steel,yahoo
 LLOYDSME,Basic Materials,Steel,yahoo
 LMW,Industrials,Specialty Industrial Machinery,yahoo
 LODHA,Real Estate,Real Estate - Development,yahoo
+LOTUSDEV,Industrials,Engineering & Construction,yahoo
 LT,Industrials,Engineering & Construction,yahoo
 LTF,Financial Services,Credit Services,yahoo
 LTFOODS,Consumer Defensive,Packaged Foods,yahoo
 LTM,Technology,Information Technology Services,yahoo
 LTTS,Technology,Information Technology Services,yahoo
+LUMAXIND,Consumer Cyclical,Auto Parts,yahoo
 LUMAXTECH,Consumer Cyclical,Auto Parts,yahoo
+LUMINO,Industrials,Electrical Equipment & Parts,yahoo
 LUPIN,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 LXCHEM,Basic Materials,Specialty Chemicals,yahoo
 M&M,Consumer Cyclical,Auto Manufacturers,yahoo
@@ -562,7 +653,10 @@ M&MFIN,Financial Services,Credit Services,yahoo
 MACPOWER,Industrials,Specialty Industrial Machinery,yahoo
 MAGADSUGAR,Consumer Defensive,Confectioners,yahoo
 MAHABANK,Financial Services,Banks - Regional,yahoo
+MAHACOAL,Energy,Thermal Coal,yahoo
 MAHSEAMLES,Basic Materials,Steel,yahoo
+MANAKCOAT,Industrials,Metal Fabrication,yahoo
+MANAKSTEEL,Basic Materials,Steel,yahoo
 MANALIPETC,Basic Materials,Specialty Chemicals,yahoo
 MANAPPURAM,Financial Services,Credit Services,yahoo
 MANGLMCEM,Basic Materials,Building Materials,yahoo
@@ -570,11 +664,13 @@ MANINDS,Basic Materials,Steel,yahoo
 MANINFRA,Industrials,Engineering & Construction,yahoo
 MANIPALHOS,Healthcare,Medical Care Facilities,yahoo
 MANKIND,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+MANOMAY,Consumer Cyclical,Textile Manufacturing,yahoo
 MANORAMA,Consumer Defensive,Packaged Foods,yahoo
 MANYAVAR,Consumer Cyclical,Apparel Manufacturing,yahoo
 MAPMYINDIA,Technology,Software - Infrastructure,yahoo
 MARICO,Consumer Defensive,Household & Personal Products,yahoo
 MARINE,Industrials,Electrical Equipment & Parts,yahoo
+MARKOLINES,Industrials,Infrastructure Operations,yahoo
 MARKSANS,Healthcare,Drug Manufacturers - General,yahoo
 MARSONS,Industrials,Electrical Equipment & Parts,yahoo
 MARUTI,Consumer Cyclical,Auto Manufacturers,yahoo
@@ -588,15 +684,20 @@ MBAPL,Basic Materials,Agricultural Inputs,yahoo
 MCLOUD,Technology,Information Technology Services,yahoo
 MCX,Financial Services,Financial Data & Stock Exchanges,yahoo
 MEDANTA,Healthcare,Medical Care Facilities,yahoo
+MEDIASSIST,Healthcare,Healthcare Plans,yahoo
 MEDPLUS,Healthcare,Pharmaceutical Retailers,yahoo
 MEESHO,Consumer Cyclical,Internet Retail,yahoo
+MENONBE,Consumer Cyclical,Auto Parts,yahoo
 METROPOLIS,Healthcare,Diagnostics & Research,yahoo
 MFSL,Financial Services,Insurance - Life,yahoo
 MGL,Utilities,Utilities - Regulated Gas,yahoo
 MID150BEES,Etf,EQUITY,yahoo
 MIDHANI,Basic Materials,Steel,yahoo
+MIIL,Real Estate,Real Estate - Development,yahoo
+MILEGEARS,Consumer Cyclical,Auto Parts,yahoo
 MILKYMIST,Consumer Defensive,Packaged Foods,yahoo
 MINDACORP,Consumer Cyclical,Auto Parts,yahoo
+MKJEWELS,Consumer Cyclical,Luxury Goods,yahoo
 MMFL,Industrials,Metal Fabrication,yahoo
 MMP,Basic Materials,Aluminum,yahoo
 MMTC,Industrials,Conglomerates,yahoo
@@ -605,17 +706,21 @@ MODEFENCE,Etf,EQUITY,yahoo
 MOIL,Basic Materials,Other Industrial Metals & Mining,yahoo
 MOL,Basic Materials,Agricultural Inputs,yahoo
 MOLBIO,Healthcare,Medical Devices,yahoo
+MOMSBELIEF,Healthcare,Medical Care Facilities,yahoo
 MON100,Etf,EQUITY,yahoo
+MONEYVIEW,Technology,Software - Application,yahoo
 MOREPENLAB,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 MOSCHIP,Technology,Semiconductor Equipment & Materials,yahoo
 MOTHERSON,Consumer Cyclical,Auto Parts,yahoo
 MOTILALOFS,Financial Services,Capital Markets,yahoo
 MPHASIS,Technology,Information Technology Services,yahoo
+MPIMANIPAL,Technology,Software - Infrastructure,yahoo
 MPSLTD,Communication Services,Publishing,yahoo
 MRF,Consumer Cyclical,Auto Parts,yahoo
 MRPL,Energy,Oil & Gas Refining & Marketing,yahoo
 MSTCLTD,Industrials,Conglomerates,yahoo
 MSUMI,Consumer Cyclical,Auto Parts,yahoo
+MTARTECH,Industrials,Specialty Industrial Machinery,yahoo
 MUFIN,Financial Services,Credit Services,yahoo
 MUNJALAU,Consumer Cyclical,Auto Parts,yahoo
 MUTHOOTFIN,Financial Services,Credit Services,yahoo
@@ -629,6 +734,7 @@ NAVINFLUOR,Basic Materials,Chemicals,yahoo
 NAZARA,Communication Services,Electronic Gaming & Multimedia,yahoo
 NBCC,Industrials,Engineering & Construction,yahoo
 NCC,Industrials,Engineering & Construction,yahoo
+NELCAST,Industrials,Metal Fabrication,yahoo
 NELCO,Technology,Communication Equipment,yahoo
 NEOGEN,Basic Materials,Specialty Chemicals,yahoo
 NEPHROPLUS,Healthcare,Medical Care Facilities,yahoo
@@ -644,7 +750,9 @@ NIBE,Industrials,Conglomerates,yahoo
 NIFTYBEES,Etf,EQUITY,yahoo
 NIFTYETF,Etf,EQUITY,yahoo
 NIFTYIETF,Etf,EQUITY,yahoo
+NIITMTS,Consumer Defensive,Education & Training Services,yahoo
 NILKAMAL,Consumer Cyclical,"Furnishings, Fixtures & Appliances",yahoo
+NITINSPIN,Consumer Cyclical,Textile Manufacturing,yahoo
 NLCINDIA,Utilities,Utilities - Regulated Electric,yahoo
 NMDC,Basic Materials,Steel,yahoo
 NORTHARC,Financial Services,Credit Services,yahoo
@@ -653,6 +761,7 @@ NSLNISP,Basic Materials,Steel,yahoo
 NTPC,Utilities,Utilities - Regulated Electric,yahoo
 NTPCGREEN,Utilities,Utilities - Renewable,yahoo
 NUVAMA,Financial Services,Asset Management,yahoo
+NUVOCO,Basic Materials,Building Materials,yahoo
 NYKAA,Consumer Cyclical,Internet Retail,yahoo
 OBEROIRLTY,Real Estate,Real Estate - Development,yahoo
 OFSS,Technology,Software - Infrastructure,yahoo
@@ -661,9 +770,12 @@ OLAELEC,Consumer Cyclical,Auto Manufacturers,yahoo
 OLECTRA,Industrials,Farm & Heavy Construction Machinery,yahoo
 OMAXE,Real Estate,Real Estate - Development,yahoo
 OMNI,Industrials,Specialty Industrial Machinery,yahoo
+ONEPOINT,Industrials,Specialty Business Services,yahoo
 ONESOURCE,Healthcare,Biotechnology,yahoo
 ONGC,Energy,Oil & Gas Integrated,yahoo
+OPTIEMUS,Technology,Electronics & Computer Distribution,yahoo
 ORCHPHARMA,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+ORIENTCABL,Industrials,Electrical Equipment & Parts,yahoo
 ORIENTHOT,Consumer Cyclical,Lodging,yahoo
 OSWALPUMPS,Industrials,Electrical Equipment & Parts,yahoo
 PACEDIGITK,Technology,Communication Equipment,yahoo
@@ -675,11 +787,15 @@ PARACABLES,Technology,Communication Equipment,yahoo
 PARADEEP,Basic Materials,Agricultural Inputs,yahoo
 PARAGMILK,Consumer Defensive,Packaged Foods,yahoo
 PARAS,Industrials,Aerospace & Defense,yahoo
+PARASHLTH,Healthcare,Medical Care Facilities,yahoo
 PARKHOSPS,Healthcare,Medical Care Facilities,yahoo
 PATANJALI,Consumer Defensive,Packaged Foods,yahoo
+PATELENG,Industrials,Engineering & Construction,yahoo
 PAYTM,Technology,Software - Infrastructure,yahoo
 PCBL,Basic Materials,Specialty Chemicals,yahoo
+PDSL,Industrials,Specialty Business Services,yahoo
 PENIND,Industrials,Specialty Industrial Machinery,yahoo
+PERNIASPOP,Consumer Cyclical,Apparel Retail,yahoo
 PERSISTENT,Technology,Information Technology Services,yahoo
 PETRONET,Energy,Oil & Gas Refining & Marketing,yahoo
 PFC,Financial Services,Credit Services,yahoo
@@ -698,6 +814,7 @@ PINELABS,Technology,Software - Infrastructure,yahoo
 PIRAMALFIN,Financial Services,Credit Services,yahoo
 PITTIENG,Industrials,Metal Fabrication,yahoo
 PNB,Financial Services,Banks - Regional,yahoo
+PNBGILTS,Financial Services,Capital Markets,yahoo
 PNBHOUSING,Financial Services,Mortgage Finance,yahoo
 PNCINFRA,Industrials,Engineering & Construction,yahoo
 PNGJL,Consumer Cyclical,Luxury Goods,yahoo
@@ -722,9 +839,11 @@ PREMIERENE,Technology,Solar,yahoo
 PREMIERPOL,Basic Materials,Specialty Chemicals,yahoo
 PRESTIGE,Real Estate,Real Estate - Diversified,yahoo
 PRICOLLTD,Consumer Cyclical,Auto Parts,yahoo
+PRINCEPIPE,Industrials,Building Products & Equipment,yahoo
 PRIVISCL,Basic Materials,Specialty Chemicals,yahoo
 PROTEAN,Technology,Information Technology Services,yahoo
 PRSMJOHNSN,Basic Materials,Building Materials,yahoo
+PRUDENT,Financial Services,Asset Management,yahoo
 PSUBNKBEES,Etf,EQUITY,yahoo
 PTC,Utilities,Utilities - Independent Power Producers,yahoo
 PTCIL,Industrials,Metal Fabrication,yahoo
@@ -735,6 +854,7 @@ PWL,Consumer Defensive,Education & Training Services,yahoo
 QPOWER,Industrials,Electrical Equipment & Parts,yahoo
 QUADFUTURE,Industrials,Railroads,yahoo
 QUESS,Industrials,Staffing & Employment Services,yahoo
+QUICKHEAL,Technology,Software - Application,yahoo
 RACLGEAR,Consumer Cyclical,Auto Parts,yahoo
 RADICO,Consumer Defensive,Beverages - Wineries & Distilleries,yahoo
 RAILTEL,Communication Services,Telecom Services,yahoo
@@ -755,9 +875,11 @@ RBLBANK,Financial Services,Banks - Regional,yahoo
 RCF,Basic Materials,Agricultural Inputs,yahoo
 RECLTD,Financial Services,Credit Services,yahoo
 REDINGTON,Technology,Information Technology Services,yahoo
+REFEX,Energy,Thermal Coal,yahoo
 RELAXO,Consumer Cyclical,Footwear & Accessories,yahoo
 RELIANCE,Energy,Oil & Gas Refining & Marketing,yahoo
 RELIGARE,Financial Services,Insurance - Life,yahoo
+RENTOMOJO,Industrials,Rental & Leasing Services,yahoo
 RENUKA,Consumer Defensive,Confectioners,yahoo
 RGL,Consumer Cyclical,Luxury Goods,yahoo
 RHETAN,Basic Materials,Steel,yahoo
@@ -768,20 +890,27 @@ RITES,Industrials,Engineering & Construction,yahoo
 RKFORGE,Industrials,Metal Fabrication,yahoo
 ROLEXRINGS,Industrials,Metal Fabrication,yahoo
 ROSSTECH,Industrials,Aerospace & Defense,yahoo
+ROTO,Industrials,Specialty Industrial Machinery,yahoo
 ROUTE,Communication Services,Telecom Services,yahoo
 RPEL,Basic Materials,Chemicals,yahoo
 RPOWER,Utilities,Utilities - Independent Power Producers,yahoo
 RPTECH,Technology,Electronics & Computer Distribution,yahoo
 RRKABEL,Industrials,Electrical Equipment & Parts,yahoo
+RSYSTEMS,Technology,Information Technology Services,yahoo
 RUBICON,Healthcare,Drug Manufacturers - General,yahoo
+RUNWALENTR,Real Estate,Real Estate - Development,yahoo
 RVNL,Industrials,Engineering & Construction,yahoo
+SAFARI,Consumer Cyclical,Footwear & Accessories,yahoo
 SAGILITY,Healthcare,Health Information Services,yahoo
 SAIL,Basic Materials,Steel,yahoo
 SAILIFE,Healthcare,Diagnostics & Research,yahoo
+SAKAR,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+SAKSOFT,Technology,Information Technology Services,yahoo
 SALSTEEL,Basic Materials,Steel,yahoo
 SAMBHV,Basic Materials,Steel,yahoo
 SAMHI,Consumer Cyclical,Lodging,yahoo
 SAMMAANCAP,Financial Services,Mortgage Finance,yahoo
+SANATHAN,Consumer Cyclical,Textile Manufacturing,yahoo
 SANDHAR,Consumer Cyclical,Auto Parts,yahoo
 SANDUMA,Basic Materials,Steel,yahoo
 SANGHVIMOV,Industrials,Rental & Leasing Services,yahoo
@@ -789,6 +918,8 @@ SANSERA,Consumer Cyclical,Auto Parts,yahoo
 SAPPHIRE,Consumer Cyclical,Restaurants,yahoo
 SARDAEN,Basic Materials,Steel,yahoo
 SAREGAMA,Communication Services,Entertainment,yahoo
+SASKEN,Technology,Information Technology Services,yahoo
+SATIN,Financial Services,Credit Services,yahoo
 SBC,Industrials,Conglomerates,yahoo
 SBCL,Industrials,Metal Fabrication,yahoo
 SBFC,Financial Services,Credit Services,yahoo
@@ -807,14 +938,18 @@ SENORES,Healthcare,Drug Manufacturers - General,yahoo
 SETFGOLD,Etf,EQUITY,yahoo
 SETFNIF50,Etf,EQUITY,yahoo
 SETL,Industrials,Specialty Industrial Machinery,yahoo
+SFCTECH,Industrials,Pollution & Treatment Controls,yahoo
 SFL,Consumer Cyclical,"Furnishings, Fixtures & Appliances",yahoo
 SGFIN,Financial Services,Capital Markets,yahoo
 SGMART,Industrials,Industrial Distribution,yahoo
 SHADOWFAX,Industrials,Integrated Freight & Logistics,yahoo
 SHAILY,Basic Materials,Specialty Chemicals,yahoo
 SHAKTIPUMP,Industrials,Specialty Industrial Machinery,yahoo
+SHALPAINTS,Basic Materials,Specialty Chemicals,yahoo
+SHANKESH,Consumer Cyclical,Luxury Goods,yahoo
 SHANTIGOLD,Consumer Cyclical,Luxury Goods,yahoo
 SHARDACROP,Basic Materials,Agricultural Inputs,yahoo
+SHARDAMOTR,Consumer Cyclical,Auto Parts,yahoo
 SHAREINDIA,Financial Services,Capital Markets,yahoo
 SHILCTECH,Industrials,Electrical Equipment & Parts,yahoo
 SHILPAMED,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
@@ -824,6 +959,7 @@ SHREEJISPG,Industrials,Marine Shipping,yahoo
 SHRINGARMS,Consumer Cyclical,Luxury Goods,yahoo
 SHRIPISTON,Consumer Cyclical,Auto Parts,yahoo
 SHRIRAMFIN,Financial Services,Credit Services,yahoo
+SHUKRAMED,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 SHYAMMETL,Basic Materials,Steel,yahoo
 SIEMENS,Industrials,Specialty Industrial Machinery,yahoo
 SIGACHI,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
@@ -846,23 +982,34 @@ SKFINDIA,Industrials,Tools & Accessories,yahoo
 SKFINDUS,Industrials,Tools & Accessories,yahoo
 SKIPPER,Industrials,Engineering & Construction,yahoo
 SKYGOLD,Consumer Cyclical,Luxury Goods,yahoo
+SKYWAYS,Industrials,Integrated Freight & Logistics,yahoo
+SMARTWORKS,Real Estate,Real Estate Services,yahoo
+SMCGLOBAL,Financial Services,Capital Markets,yahoo
 SMLMAH,Consumer Cyclical,Auto Manufacturers,yahoo
+SMSPHARMA,Healthcare,Drug Manufacturers - General,yahoo
+SMT,Healthcare,Medical Devices,yahoo
 SOBHA,Real Estate,Real Estate - Development,yahoo
 SOLARA,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 SOLARINDS,Basic Materials,Specialty Chemicals,yahoo
+SOLARWORLD,Technology,Solar,yahoo
 SOMANYCERA,Industrials,Building Products & Equipment,yahoo
 SONACOMS,Consumer Cyclical,Auto Parts,yahoo
 SONATSOFTW,Technology,Information Technology Services,yahoo
 SOTL,Basic Materials,Specialty Chemicals,yahoo
 SOUTHBANK,Financial Services,Banks - Regional,yahoo
 SOUTHWEST,Energy,Oil & Gas Equipment & Services,yahoo
+SPAL,Consumer Cyclical,Apparel Manufacturing,yahoo
 SPARC,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 SPORTKING,Consumer Cyclical,Textile Manufacturing,yahoo
 SRF,Industrials,Conglomerates,yahoo
+SSRETAIL,Consumer Cyclical,Specialty Retail,yahoo
 SSWL,Consumer Cyclical,Auto Parts,yahoo
+STALLION,Basic Materials,Specialty Chemicals,yahoo
 STAR,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 STARCEMENT,Basic Materials,Building Materials,yahoo
 STARHEALTH,Financial Services,Insurance - Life,yahoo
+STEAMHOUSE,Utilities,Utilities - Regulated Gas,yahoo
+STLNETWORK,Communication Services,Telecom Services,yahoo
 STOVEKRAFT,Consumer Cyclical,"Furnishings, Fixtures & Appliances",yahoo
 STYLAMIND,Consumer Cyclical,"Furnishings, Fixtures & Appliances",yahoo
 STYLEBAAZA,Consumer Cyclical,Apparel Retail,yahoo
@@ -872,17 +1019,24 @@ SUDEEPPHRM,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 SUMICHEM,Basic Materials,Agricultural Inputs,yahoo
 SUNDARMFIN,Financial Services,Credit Services,yahoo
 SUNDRMFAST,Consumer Cyclical,Auto Parts,yahoo
+SUNFLAG,Basic Materials,Steel,yahoo
 SUNPHARMA,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+SUNSHINE,Communication Services,Entertainment,yahoo
+SUNTECK,Real Estate,Real Estate - Development,yahoo
 SUNTV,Communication Services,Broadcasting,yahoo
 SUPREMEIND,Industrials,Building Products & Equipment,yahoo
 SUPRIYA,Healthcare,Biotechnology,yahoo
+SURAKSHA,Healthcare,Diagnostics & Research,yahoo
 SURYAROSNI,Basic Materials,Steel,yahoo
 SUVEN,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 SUZLON,Industrials,Specialty Industrial Machinery,yahoo
 SWANCORP,Industrials,Conglomerates,yahoo
+SWARA,Consumer Defensive,Household & Personal Products,yahoo
 SWARAJ,Consumer Cyclical,Textile Manufacturing,yahoo
 SWIGGY,Consumer Cyclical,Internet Retail,yahoo
 SWSOLAR,Technology,Solar,yahoo
+SYMBIOTEC,Healthcare,Drug Manufacturers - General,yahoo
+SYNCOMF,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 SYNGENE,Healthcare,Diagnostics & Research,yahoo
 SYRMA,Technology,Electronic Components,yahoo
 TALBROAUTO,Consumer Cyclical,Auto Parts,yahoo
@@ -900,6 +1054,7 @@ TATAINVEST,Financial Services,Asset Management,yahoo
 TATAPOWER,Utilities,Utilities - Independent Power Producers,yahoo
 TATASTEEL,Basic Materials,Steel,yahoo
 TATATECH,Technology,Information Technology Services,yahoo
+TATSILV,Etf,Commodity ETF,manual
 TATVA,Basic Materials,Specialty Chemicals,yahoo
 TBOTEK,Consumer Cyclical,Travel Services,yahoo
 TBZ,Consumer Cyclical,Luxury Goods,yahoo
@@ -911,6 +1066,7 @@ TECHNOE,Industrials,Engineering & Construction,yahoo
 TEGA,Industrials,Specialty Industrial Machinery,yahoo
 TEJASNET,Technology,Communication Equipment,yahoo
 TEMBO,Industrials,Metal Fabrication,yahoo
+TEMPSENS,Technology,Scientific & Technical Instruments,yahoo
 TENNIND,Consumer Cyclical,Auto Parts,yahoo
 TEXRAIL,Industrials,Railroads,yahoo
 TFCILTD,Financial Services,Credit Services,yahoo
@@ -930,23 +1086,32 @@ TIRUMALCHM,Basic Materials,Specialty Chemicals,yahoo
 TITAGARH,Industrials,Railroads,yahoo
 TITAN,Consumer Cyclical,Luxury Goods,yahoo
 TMB,Financial Services,Banks - Regional,yahoo
+TMCINDIA,Industrials,Electrical Equipment & Parts,yahoo
 TMCV,Consumer Cyclical,Auto Manufacturers,yahoo
 TMPV,Consumer Cyclical,Auto Manufacturers,yahoo
 TNPETRO,Basic Materials,Specialty Chemicals,yahoo
+TONBO,Industrials,Aerospace & Defense,yahoo
 TORNTPHARM,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
 TORNTPOWER,Utilities,Utilities - Independent Power Producers,yahoo
 TRANSRAILL,Industrials,Engineering & Construction,yahoo
+TRAVELPLUS,Consumer Cyclical,Travel Services,yahoo
 TRENT,Consumer Cyclical,Apparel Retail,yahoo
 TRIDENT,Consumer Cyclical,Textile Manufacturing,yahoo
 TRITURBINE,Industrials,Specialty Industrial Machinery,yahoo
 TRIVENI,Consumer Defensive,Confectioners,yahoo
+TRIVENIPT,Industrials,Specialty Industrial Machinery,yahoo
 TRUALT,Energy,Oil & Gas Refining & Marketing,yahoo
+TTKPRESTIG,Consumer Cyclical,"Furnishings, Fixtures & Appliances",yahoo
+TTML,Communication Services,Telecom Services,yahoo
 TURTLEMINT,Financial Services,Insurance Brokers,yahoo
 TVSMOTOR,Consumer Cyclical,Auto Manufacturers,yahoo
+TVSSCS,Industrials,Integrated Freight & Logistics,yahoo
 TVSSRICHAK,Consumer Cyclical,Auto Parts,yahoo
 UBL,Consumer Defensive,Beverages - Brewers,yahoo
+UCOBANK,Financial Services,Banks - Regional,yahoo
 UFLEX,Consumer Cyclical,Packaging & Containers,yahoo
 UGARSUGAR,Consumer Defensive,Confectioners,yahoo
+UGROCAP,Financial Services,Credit Services,yahoo
 UJJIVANSFB,Financial Services,Banks - Regional,yahoo
 ULTRACEMCO,Basic Materials,Building Materials,yahoo
 UNIMECH,Industrials,Aerospace & Defense,yahoo
@@ -958,19 +1123,26 @@ UNOMINDA,Consumer Cyclical,Auto Parts,yahoo
 UPL,Basic Materials,Agricultural Inputs,yahoo
 URBANCO,Technology,Software - Application,yahoo
 USHAMART,Basic Materials,Steel,yahoo
+UTIAMC,Financial Services,Asset Management,yahoo
 UTLSOLAR,Technology,Solar,yahoo
 UTTAMSUGAR,Consumer Defensive,Confectioners,yahoo
 V2RETAIL,Consumer Cyclical,Apparel Retail,yahoo
 VADILALIND,Consumer Defensive,Packaged Foods,yahoo
 VAIBHAVGBL,Consumer Cyclical,Luxury Goods,yahoo
 VAML,Basic Materials,Aluminum,yahoo
+VARMORA,Basic Materials,Building Materials,yahoo
 VARROC,Consumer Cyclical,Auto Parts,yahoo
 VBL,Consumer Defensive,Beverages - Non-Alcoholic,yahoo
 VEDL,Basic Materials,Other Industrial Metals & Mining,yahoo
 VEDPOWER,Utilities,Utilities - Independent Power Producers,yahoo
+VEEFIN,Technology,Software - Infrastructure,yahoo
+VEEGALAND,Real Estate,Real Estate - Diversified,yahoo
 VENUSPIPES,Basic Materials,Steel,yahoo
 VERANDA,Consumer Defensive,Education & Training Services,yahoo
+VERITASFIN,Financial Services,Credit Services,yahoo
+VESUVIUS,Industrials,Specialty Industrial Machinery,yahoo
 VGUARD,Industrials,Electrical Equipment & Parts,yahoo
+VIDYAWIRES,Industrials,Electrical Equipment & Parts,yahoo
 VIJAYA,Healthcare,Diagnostics & Research,yahoo
 VIKRAMSOLR,Technology,Solar,yahoo
 VIKRAN,Industrials,Engineering & Construction,yahoo
@@ -979,10 +1151,12 @@ VINDHYATEL,Industrials,Engineering & Construction,yahoo
 VIPIND,Consumer Cyclical,Footwear & Accessories,yahoo
 VISL,Basic Materials,Steel,yahoo
 VIYASH,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
+VMART,Consumer Cyclical,Department Stores,yahoo
 VMM,Consumer Cyclical,Department Stores,yahoo
 VOGL,Basic Materials,Other Industrial Metals & Mining,yahoo
 VOLTAMP,Industrials,Electrical Equipment & Parts,yahoo
 VOLTAS,Consumer Cyclical,"Furnishings, Fixtures & Appliances",yahoo
+VRLLOG,Industrials,Trucking,yahoo
 VTL,Consumer Cyclical,Textile Manufacturing,yahoo
 WAAREEENER,Technology,Solar,yahoo
 WAAREERTL,Industrials,Engineering & Construction,yahoo
@@ -1013,8 +1187,8 @@ ZAGGLE,Technology,Software - Infrastructure,yahoo
 ZEEL,Communication Services,Broadcasting,yahoo
 ZENSARTECH,Technology,Information Technology Services,yahoo
 ZENTEC,Industrials,Aerospace & Defense,yahoo
+ZETWERK,Industrials,Metal Fabrication,yahoo
 ZFCVINDIA,Consumer Cyclical,Auto Parts,yahoo
 ZOTA,Healthcare,Biotechnology,yahoo
 ZYDUSLIFE,Healthcare,Drug Manufacturers - Specialty & Generic,yahoo
-TATSILV,Etf,Commodity ETF,manual
-ARTEMISMED,Healthcare,Health Care Providers & Services,manual
+ZYDUSWELL,Consumer Defensive,Packaged Foods,yahoo

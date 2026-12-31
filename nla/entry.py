@@ -6,7 +6,7 @@ import pandas as pd
 
 from nla import inputs, llm_client
 from nla.config import PRICE_DIR
-from nla.corporate import adjust_volume
+from nla.corporate import adjust_volume, factor_between, load_adjustments
 
 EXTENSION_CAP = 0.15
 RSI_MIN, RSI_MAX = 45, 78
@@ -61,7 +61,21 @@ def _volume_ratio(symbol: str, price_dir=PRICE_DIR) -> float | None:
     return round(today_vol / median, 2) if median > 0 else None
 
 
-def technical_gate(hist: pd.DataFrame, symbol: str, volume_ratio: float | None) -> dict | None:
+def recent_lows(symbols: list[str], price_dir=PRICE_DIR, sessions: int = 5) -> dict[str, list[float]]:
+    """Daily lows of the last few sessions, in today's share terms. Close-only days are skipped."""
+    adjustments = load_adjustments()
+    out: dict[str, list[float]] = {}
+    for path in sorted(price_dir.glob("????-??-??.parquet"))[-sessions:]:
+        day = pd.read_parquet(path)
+        if "low" not in day.columns:
+            continue
+        day = day[day["symbol"].isin(symbols) & (day["low"] > 0)]
+        for symbol, low in zip(day["symbol"], day["low"]):
+            out.setdefault(symbol, []).append(float(low) * factor_between(symbol, path.stem, "9999", adjustments))
+    return out
+
+
+def technical_gate(hist: pd.DataFrame, symbol: str, volume_ratio: float | None, lows: list[float] | None = None) -> dict | None:
     series = hist[hist["symbol"] == symbol].sort_values("date")
     closes = series["close"]
     if len(closes) < 60:
@@ -78,8 +92,7 @@ def technical_gate(hist: pd.DataFrame, symbol: str, volume_ratio: float | None) 
     rsi_ok = rsi is not None and RSI_MIN <= rsi <= RSI_MAX
     extension_ok = extension <= EXTENSION_CAP
     breakout = close >= BREAKOUT_PROXIMITY * high52 and (volume_ratio or 0) >= BREAKOUT_VOL_MULT
-    lows_recent = series["low"].tail(5) if "low" in series.columns and not series["low"].isna().all() else None
-    pullback_touch = lows_recent is not None and bool((lows_recent <= ema20 * PULLBACK_TOUCH).any())
+    pullback_touch = any(low <= ema20 * PULLBACK_TOUCH for low in lows or [])
     pullback = trend_ok and pullback_touch and close > ema20 and float(closes.pct_change(63).iloc[-1]) > 0
     style = "BREAKOUT" if breakout else ("PULLBACK" if pullback else "")
     checks = {
@@ -241,12 +254,13 @@ def find_candidates(mom: pd.DataFrame, hist: pd.DataFrame, held: set[str] = froz
     fail_counts: dict[str, int] = {}
     near_misses: list[dict] = []
     scanned = 0
+    lows = recent_lows(mom.head(40)["symbol"].astype(str).tolist())
     for _, row in mom.head(40).iterrows():
         symbol = str(row["symbol"])
         if symbol in held:
             continue
         scanned += 1
-        gate = technical_gate(hist, symbol, _volume_ratio(symbol))
+        gate = technical_gate(hist, symbol, _volume_ratio(symbol), lows.get(symbol))
         if not gate:
             continue
         failed = [k for k, v in gate["checks"].items() if not v]

@@ -20,7 +20,25 @@ def _num(value) -> float | None:
     return None if value is None or pd.isna(value) else float(value)
 
 
-def _exit_for_session(row: pd.Series, bar: pd.Series, closes: pd.Series) -> tuple[str, str, float] | None:
+def _trend_breaks(symbols: set[str]) -> dict[str, set[str]]:
+    """Sessions on which each symbol completed its second straight close under the 50-day average.
+
+    Uses the full price history, so the average is real from the first day a stock is held.
+    """
+    from nla.history import load_close_history
+
+    hist = load_close_history()
+    hist = hist[hist["symbol"].isin(symbols)].sort_values("date")
+    out: dict[str, set[str]] = {}
+    for symbol, g in hist.groupby("symbol"):
+        below = g["close"] < _ema(g["close"], 50)
+        broken = below.rolling(TREND_BREAK_DAYS).sum() == TREND_BREAK_DAYS
+        broken.iloc[:50] = False  # too little history for a 50-day average
+        out[symbol] = set(g.loc[broken, "date"].astype(str))
+    return out
+
+
+def _exit_for_session(row: pd.Series, bar: pd.Series, closes: pd.Series, trend_broken: bool = False) -> tuple[str, str, float] | None:
     """Return (kind, reason, price) if the position exits this session.
 
     `closes` holds the symbol's closes from the entry session up to and including this one.
@@ -47,10 +65,8 @@ def _exit_for_session(row: pd.Series, bar: pd.Series, closes: pd.Series) -> tupl
         if close < round(high_water * (1 - trail_pct), 2) and high_water > exec_price:
             return "trailing_stop", f"trailing {trail_pct * 100:.0f}% off high {high_water:.2f}", close
     sessions_held = len(closes) - 1
-    if len(closes) >= 52:
-        ema50 = float(_ema(closes, 50).iloc[-1])
-        if bool((closes.tail(TREND_BREAK_DAYS) < ema50).all()):
-            return "trend_break", f"trend break: {TREND_BREAK_DAYS} closes under EMA50", close
+    if trend_broken and sessions_held >= TREND_BREAK_DAYS:
+        return "trend_break", f"trend break: {TREND_BREAK_DAYS} closes under EMA50", close
     if sessions_held >= TIME_STOP_SESSIONS and close < exec_price:
         return "time_stop", f"time stop after {sessions_held} sessions", close
     return None
@@ -84,6 +100,7 @@ def run_exit_checks(target_date: str, price_dir=None) -> dict[str, int]:
         return {"exited": 0, **counts}
     bars_by_symbol = {s: g.sort_values("session") for s, g in pd.concat(frames, ignore_index=True).groupby("symbol")}
     adjustments = load_adjustments()
+    trend_breaks = _trend_breaks(symbols)
     for idx, row in open_rows.iterrows():
         bars = bars_by_symbol.get(str(row["symbol"]))
         if bars is None:
@@ -94,7 +111,7 @@ def run_exit_checks(target_date: str, price_dir=None) -> dict[str, int]:
             if column in bars.columns:
                 bars[column] = bars[column].astype(float) / factors
         for i, bar in bars.iterrows():
-            hit = _exit_for_session(row, bar, bars["close"].iloc[: i + 1].dropna())
+            hit = _exit_for_session(row, bar, bars["close"].iloc[: i + 1].dropna(), bar["session"] in trend_breaks.get(str(row["symbol"]), set()))
             if hit:
                 kind, reason, price = hit
                 ledger.loc[idx, "status"] = "stopped" if "stop" in reason else "exited"
