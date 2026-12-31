@@ -12,7 +12,7 @@ from nla.ingest import day_path, update_day
 from nla.exits import run_exit_checks
 from nla.ledger import settle_pending_entries
 from nla.report import write_report
-from nla.universe import LIQUID_UNIVERSE_CSV, build_liquid_universe, refresh_universe
+from nla.universe import LIQUID_UNIVERSE_CSV, build_liquid_universe, refresh_etfs, refresh_universe
 
 IST = timezone(timedelta(hours=5, minutes=30))
 PUBLISH_CUTOFF_HOUR = 18
@@ -88,6 +88,7 @@ def _log_error(step: str, exc: Exception) -> str:
 def main() -> int:
     target = last_trading_day()
     refreshed = refresh_universe()
+    refresh_etfs()
     if not UNIVERSE_CSV.exists():
         print("universe file unavailable", file=sys.stderr)
         return 2

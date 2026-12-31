@@ -8,6 +8,9 @@ from nla.config import PRICE_DIR, REFERENCE_DIR, UNIVERSE_CSV, UNIVERSE_MODE, UN
 
 UNIVERSE_URL = "https://archives.nseindia.com/content/indices/ind_nifty500list.csv"
 
+ETF_URL = "https://archives.nseindia.com/content/equities/eq_etfseclist.csv"
+ETF_CSV = REFERENCE_DIR / "nse_etfs.csv"
+
 LIQUID_UNIVERSE_CSV = REFERENCE_DIR / "universe_liquid.csv"
 UNIVERSE_HISTORY_DIR = REFERENCE_DIR / "universe_history"
 
@@ -31,6 +34,26 @@ def refresh_universe() -> bool:
         return True
     except Exception:
         return False
+
+
+def refresh_etfs() -> bool:
+    """Save NSE's official ETF list. Keeps the previous copy if the download fails or looks wrong."""
+    try:
+        resp = requests.get(ETF_URL, headers=HEADERS, timeout=30)
+        resp.raise_for_status()
+        df = pd.read_csv(io.BytesIO(resp.content), encoding="latin-1")
+        symbols = sorted(set(df["Symbol"].dropna().astype(str).str.strip()) - {""})
+        if len(symbols) < 100:
+            raise ValueError(f"only {len(symbols)} ETFs listed")
+    except Exception as exc:
+        print(f"ETF list not refreshed, using saved copy: {exc}")
+        return False
+    pd.DataFrame({"symbol": symbols}).to_csv(ETF_CSV, index=False)
+    return True
+
+
+def load_etfs() -> set[str]:
+    return set(pd.read_csv(ETF_CSV, keep_default_na=False)["symbol"]) if ETF_CSV.exists() else set()
 
 
 def load_universe() -> list[str]:
@@ -75,6 +98,7 @@ def build_liquid_universe(
     long = pd.concat(frames, ignore_index=True)
     # Latest known series decides: BE/BZ names are priced for held positions but never newly bought.
     long = long[long["symbol"].map(latest_series).fillna("EQ") == "EQ"]
+    long = long[~long["symbol"].isin(load_etfs())]
     latest_close = long.groupby("symbol")["close"].last()
     grouped = long.groupby("symbol")["turnover_cr"].agg(median="median", days="count")
     stats = grouped.join(latest_close.rename("close"))
@@ -118,7 +142,8 @@ def load_liquid_universe() -> pd.DataFrame:
 def load_active_symbols() -> list[str]:
     if UNIVERSE_MODE == "liquid":
         symbols = load_liquid_universe()["symbol"].dropna().astype(str).str.strip().tolist()
-        symbols = [s for s in symbols if s]
+        etfs = load_etfs()
+        symbols = [s for s in symbols if s and s not in etfs]
         if not symbols:
             raise ValueError("liquid universe has no symbols")
         return symbols

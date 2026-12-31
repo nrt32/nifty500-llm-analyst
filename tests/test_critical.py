@@ -239,6 +239,26 @@ class Holidays(unittest.TestCase):
         self.assertIn(date(2026, 1, 4), set(out.date))
 
 
+class Etfs(unittest.TestCase):
+    def test_etfs_never_enter_the_universe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for d in (22, 23, 24):
+                pd.DataFrame({"symbol": ["AAA", "GOLDBEES"], "close": 100.0, "volume": 9000000}).to_parquet(tmp / f"2026-12-{d}.parquet")
+            with mock.patch.multiple(universe, PRICE_DIR=tmp, LIQUID_UNIVERSE_CSV=tmp / "u.csv", UNIVERSE_HISTORY_DIR=tmp / "h", ETF_CSV=tmp / "etf.csv"):
+                universe.build_liquid_universe()  # written before the list existed
+                pd.DataFrame({"symbol": ["GOLDBEES"]}).to_csv(universe.ETF_CSV, index=False)
+                self.assertEqual(universe.load_active_symbols(), ["AAA"])
+                self.assertEqual(list(universe.build_liquid_universe().symbol), ["AAA"])
+
+    def test_bad_download_keeps_saved_list(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(universe, "ETF_CSV", Path(tmp) / "etf.csv"):
+            pd.DataFrame({"symbol": ["GOLDBEES"]}).to_csv(universe.ETF_CSV, index=False)
+            with mock.patch.object(universe.requests, "get", return_value=mock.Mock(content=b"<html>blocked</html>")):
+                self.assertFalse(universe.refresh_etfs())
+            self.assertEqual(universe.load_etfs(), {"GOLDBEES"})
+
+
 class PortfolioLimits(unittest.TestCase):
     def test_limits(self):
         held = pd.DataFrame([{"symbol": f"H{i}", "sector": "Tech" if i < 5 else f"S{i}", "status": "open"} for i in range(18)] + [{"symbol": "OLD", "sector": "Tech", "status": "stopped"}])

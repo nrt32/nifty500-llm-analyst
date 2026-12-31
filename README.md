@@ -80,6 +80,8 @@ Two modes, controlled by env (`NLA_UNIVERSE_MODE`, `NLA_UNIVERSE_SIZE`; defaults
 
 Membership snapshots are archived under `data/reference/universe_history/` whenever composition changes, keeping churn auditable for the Phase 3 paper ledger. Churn is damped with hysteresis: a new name must rank inside the top N to enter, but an existing member only drops out once it falls outside the top N×1.1 — so boundary names don't flap in and out daily. Price history for dropped names keeps accumulating (bhavcopy is all-market), and dated snapshots allow reconstructing membership as of any past date. Sector tags come from a **static sector map** (`data/reference/sector_map.csv`) covering **all 1,019 names** with Yahoo/Tickertape GICS sectors + industries (11 equity sectors plus an Etf bucket that is excluded from sector baskets and memos treat accordingly). The map is built once via `python -m nla.sector --build` (resumable), treated as long-term static, and new/unmapped universe entrants are auto-logged to `sector_pending.csv` for manual curation. Known limitation: yahoo backfill depth thins out in the smallcap tail; tail momentum starts accruing from ingestion day via bhavcopy.
 
+ETFs are never eligible: NSE's official ETF list is refreshed daily into `data/reference/nse_etfs.csv` and removed from the universe.
+
 ## Data waterfall
 
 1. NSE full-delivery bhavcopy CSV: `https://archives.nseindia.com/products/content/sec_bhavdata_full_{DDMMYYYY}.csv` — CDN-backed, usually reachable from cloud runners.
@@ -107,6 +109,10 @@ Both are consumed by LLM memo packets. Full-universe refresh at N=1000 costs rou
 ## Paper ledger
 
 The weekly committee rarely logs entries — typically 0-2 per week, only when a setup passes the technical gate and both agents agree (or the bear is weak). Each entry is appended to `data/ledger/paper_ledger.csv` (one tranche per ISO week, idempotent). Two prices are tracked: `signal_price` (decision-day close) and `exec_price` — auto-filled at the next session's open. Rows stay `open` until layered exits trigger; monthly scoring vs Nifty 500 TRI lands in Phase 5. This starts the 3–6 month shadow-validation clock.
+
+## Dependencies
+
+`requirements.in` lists what the code needs; `requirements.txt` pins exact versions of everything. To upgrade, run `uv pip compile requirements.in --python-version 3.12 --python-platform linux --upgrade -o requirements.txt`, run the tests and commit. The `tests` workflow runs on every code push.
 
 ## Security model
 
