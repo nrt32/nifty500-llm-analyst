@@ -8,33 +8,46 @@ from unittest import mock
 
 import pandas as pd
 
-from nla import corporate, entry, exits, history, ingest, ledger, llm_client, models, scorecard, universe
+from nla import corporate, entry, exits, history, ingest, inputs, ledger, llm_client, models, scorecard, tickertape, universe
 
-OK = '{"verdict":"%s","conviction":%d,"reason":"r"}'
-
-
-def side(verdict, conviction=70):
-    return {"verdict": verdict, "conviction": conviction, "reason": "r"}
+def scored(score, model=("p", "m")):
+    return {"score": score, "reason": "r", "model": model if score is not None else None}
 
 
 class Committee(unittest.TestCase):
+    def setUp(self):
+        for obj, name, value in ((entry, "PACE_SEC", 0), (llm_client, "_consecutive_failures", 0), (llm_client, "last_model", None)):
+            p = mock.patch.object(obj, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
     def test_failed_review_is_never_included(self):
-        failed = side(entry.FAILED, 0)
-        for bull, bear in ((failed, failed), (side("include"), failed), (failed, side("include"))):
-            self.assertEqual(entry.judge(bull, bear)[0], "UNREVIEWED")
+        for bull, bear in ((None, None), (95, None), (None, 95)):
+            self.assertEqual(entry.decide(scored(bull), scored(bear))[0], "UNREVIEWED")
 
-    def test_real_verdicts(self):
-        self.assertEqual(entry.judge(side("include"), side("include"))[0], "INCLUDED")
-        self.assertEqual(entry.judge(side("include"), side("exclude", 50))[0], "INCLUDED")
-        self.assertEqual(entry.judge(side("include"), side("exclude", 65))[0], "REJECTED")
-        self.assertEqual(entry.judge(side("exclude"), side("include"))[0], "REJECTED")
+    def test_average_must_beat_no_edge(self):
+        self.assertEqual(entry.decide(scored(70), scored(32))[:2], ("INCLUDED", 51))
+        self.assertEqual(entry.decide(scored(60), scored(40))[:2], ("REJECTED", 50))
 
-    def test_unusable_answers_are_failures(self):
-        for text in ("sorry", '{"verdict":"maybe","conviction":5}', '{"verdict":"include"}', '{"verdict":["include"],"conviction":5}'):
-            with mock.patch.object(llm_client, "_call_gemini", return_value=text), mock.patch.object(
-                llm_client, "LLM_PROVIDER", "gemini"
-            ), mock.patch.object(llm_client, "_consecutive_failures", 0):
-                self.assertEqual(entry._debate_side("{packet}{gate_detail}", {}, "", "bear")["verdict"], entry.FAILED, text)
+    def test_unusable_scores(self):
+        for text in ("sorry", '{"reason":"x"}', '{"score":"high"}', '{"score":101}', '{"score":true}', '{"score":NaN}', '{"score":[60]}'):
+            self.assertIsNone(entry._parse_score(text), text)
+        self.assertEqual(entry._parse_score('```json\n{"score": 61.6, "reason": "ok"}\n```')["score"], 62)
+
+    def test_everyone_is_rescored_when_the_model_changes(self):
+        calls = []
+
+        def fake(prompt, accept=None, only=None):
+            calls.append(only)
+            if only == ("p", "old") and len(calls) > 2:
+                raise llm_client.LLMUnavailable("quota")
+            llm_client.last_model = only or ("p", "old" if len(calls) == 1 else "new")
+            return '{"score": 60, "reason": "r"}'
+
+        with mock.patch.object(llm_client, "complete", fake):
+            out = entry.score_all([{"symbol": "A"}, {"symbol": "B"}])
+        self.assertEqual({s[k]["model"] for s in out for k in ("bull", "bear")}, {("p", "new")})
+        self.assertEqual(calls[-4:], [("p", "new")] * 4)
 
 
 class LLMClient(unittest.TestCase):
@@ -70,8 +83,8 @@ class LLMClient(unittest.TestCase):
         self.assertNotIn("GEMINI_API_KEY", run.call_args.kwargs["env"])
 
     def test_cli_text(self):
-        out = json.dumps({"type": "text", "part": {"text": OK % ("include", 70)}})
-        self.assertEqual(llm_client._parse_cli_events(out), (OK % ("include", 70), ""))
+        out = json.dumps({"type": "text", "part": {"text": '{"score":70}'}})
+        self.assertEqual(llm_client._parse_cli_events(out), ('{"score":70}', ""))
 
 
 class FreeModels(unittest.TestCase):
@@ -132,6 +145,24 @@ class Exits(LedgerCase):
         self.assertEqual(exits.run_exit_checks("2026-01-05", self.dir)["exited"], 0)
 
 
+class Inputs(unittest.TestCase):
+    CAND = {"symbol": "AAA", "price": 10, "ret_21d": 0.1, "ret_63d": 0.2, "ret_126d": float("nan"), "_gate": {"detail": {"style": "BREAKOUT", "rsi": 70, "ext_pct": 9, "vol_ratio": 2, "dist_52w_high": 0}}}
+
+    def test_total_outage_is_reported_as_missing_not_hidden(self):
+        with mock.patch.object(inputs, "refresh_fundamentals", return_value={}), mock.patch.object(inputs, "recent_news", side_effect=ValueError("down")), mock.patch.object(inputs, "_resolve_yahoo", return_value=None):
+            packet, sector = inputs.build_packet(self.CAND, "-", None, None, None, {})
+        self.assertEqual(sector, "-")
+        for name in ("sector", "sector_strength", "market_trend", "fundamentals", "news_last_30_days", "trading_activity"):
+            self.assertIn(name, packet["missing_data"])
+        self.assertNotIn("NaN", json.dumps(packet))
+
+    def test_similar_company_is_never_used(self):
+        resp = mock.Mock()
+        resp.json.return_value = {"success": True, "data": {"stocks": [{"type": "stock", "ticker": "OTHER", "match": "PARTIAL"}]}}
+        with mock.patch.object(tickertape.requests, "get", return_value=resp):
+            self.assertIsNone(tickertape._search("AAA"))
+
+
 class SplitCase(LedgerCase):
     def setUp(self):
         super().setUp()
@@ -188,11 +219,13 @@ class PortfolioLimits(unittest.TestCase):
     def test_limits(self):
         held = pd.DataFrame([{"symbol": f"H{i}", "sector": "Tech" if i < 5 else f"S{i}", "status": "open"} for i in range(18)] + [{"symbol": "OLD", "sector": "Tech", "status": "stopped"}])
         new = [{"symbol": s, "sector": sec, "momentum_score": m} for s, sec, m in (("LOW", "X", 1), ("H1", "Tech", 99), ("T1", "Tech", 98), ("T2", "Tech", 97), ("OLD", "Y", 96))]
+        new.sort(key=lambda e: -e["momentum_score"])
         kept, skipped = ledger.apply_portfolio_limits(new, held)
         self.assertEqual([e["symbol"] for e in kept], ["T1", "OLD"])
         self.assertEqual(set(skipped), {"H1", "T2", "LOW"})
         self.assertIn("sector full", skipped["T2"])
         self.assertIn("portfolio full", skipped["LOW"])
+        self.assertEqual([e["symbol"] for e in ledger.apply_portfolio_limits(new, held.head(0), max_new=2)[0]], ["H1", "T1"])
 
 
 class Scorecard(SplitCase):

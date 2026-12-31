@@ -67,7 +67,8 @@ def fetch_fundamentals(symbol: str, refresh: bool = False, ttl_days: int = TTL_D
         return json.loads(path.read_text(encoding="utf-8"))
     url = PAGE_URL.format(symbol=symbol.upper())
     resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
-    if resp.status_code == 404:
+    # Companies without subsidiaries have no consolidated page, or an empty one.
+    if resp.status_code == 404 or not isinstance(_parse_ratios(resp.text).get("market cap"), float):
         url = url.removesuffix("consolidated/")
         time.sleep(POLITE_DELAY_SEC)
         resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
@@ -78,6 +79,14 @@ def fetch_fundamentals(symbol: str, refresh: bool = False, ttl_days: int = TTL_D
         "source_url": url,
         "metrics": _parse_ratios(resp.text),
     }
+    if path.exists():
+        # Keep the Tickertape part, which has its own age limit.
+        try:
+            old = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            old = {}
+        if "tickertape" in old:
+            payload["tickertape"] = old["tickertape"]
     FUNDAMENTALS_DIR.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     return payload

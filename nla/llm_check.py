@@ -3,20 +3,17 @@
 import sys
 
 from nla import llm_client
-from nla.entry import BEAR_PROMPT, _parse_verdict
+from nla.entry import _parse_score, _prompt
 
-PROMPT = BEAR_PROMPT.format(
-    packet='{"symbol": "TEST", "ret_21d_pct": 14.0, "ret_63d_pct": 38.0, "recent_news_headlines": []}',
-    gate_detail='{"rsi": 71, "ext_pct": 9.5}',
-)
+PROMPT = _prompt("bear", {"symbol": "TEST", "price_trend": {"ret_63d_pct": 38.0}, "fundamentals": {"pe": 41, "profit_growth_pct": 12}})
 
 
 def main() -> int:
     working = 0
     for name, call in (("gemini", llm_client._call_gemini), ("opencode free", llm_client._call_opencode_cli)):
         try:
-            verdict = _parse_verdict(call(PROMPT))
-            ok, detail = verdict is not None, verdict or "answered, but not in the required format"
+            answer = _parse_score(call(PROMPT))
+            ok, detail = answer is not None, answer or "answered, but not in the required format"
         except Exception as exc:
             ok, detail = False, llm_client._redact(str(exc))
         working += ok

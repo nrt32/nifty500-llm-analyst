@@ -3,6 +3,11 @@ name: llm-check
 # Manual test of the LLM providers. Read-only: logs no trades and commits nothing.
 on:
   workflow_dispatch:
+    inputs:
+      scale:
+        description: "Also score the current candidates twice to test the 0-100 scale (about 10 minutes)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -10,7 +15,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -26,6 +31,12 @@ jobs:
           echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
       - name: Ask each provider
         run: python -m nla.llm_check
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Test the scoring scale
+        if: ${{ inputs.scale }}
+        run: python -m nla.scale_check
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

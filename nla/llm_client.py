@@ -37,10 +37,18 @@ CLI_ENV_KEYS = ("PATH", "HOME", "LANG", "TMPDIR", "XDG_DATA_HOME", "XDG_CONFIG_H
 _free_quota_exhausted = False
 # After several total failures in a row, fail fast so the weekly job finishes inside its timeout.
 _consecutive_failures = 0
+# (provider function name, model) behind the most recent answer. Pass it back as `only` to reuse that exact model.
+last_model: tuple[str, str] | None = None
 
 
 class LLMUnavailable(Exception):
     pass
+
+
+def _answered(provider: str, model: str) -> None:
+    global last_model
+    last_model = (provider, model)
+    print(f"llm: answered by {model}", file=sys.stderr, flush=True)
 
 
 def _redact(text: str) -> str:
@@ -59,7 +67,7 @@ def _post(url: str, headers: dict, body: dict, timeout: int) -> requests.Respons
     return resp
 
 
-def _call_opencode_api(prompt: str, timeout: int = 60) -> str:
+def _call_opencode_api(prompt: str, timeout: int = 60, models: list[str] | None = None) -> str:
     """Direct API call. Only for a paid model chosen explicitly: OpenCode's free tier requires its own client."""
     if not MODEL:
         raise LLMUnavailable("NLA_MODEL not set (free models go through the OpenCode CLI)")
@@ -73,7 +81,9 @@ def _call_opencode_api(prompt: str, timeout: int = 60) -> str:
     )
     if resp.status_code >= 400:
         raise LLMUnavailable(f"{MODEL} {resp.status_code}: {resp.text[:200]}")
-    return str(resp.json()["choices"][0]["message"]["content"] or "")
+    text = str(resp.json()["choices"][0]["message"]["content"] or "")
+    _answered("_call_opencode_api", MODEL)
+    return text
 
 
 def _parse_cli_events(stdout: str) -> tuple[str, str]:
@@ -93,7 +103,7 @@ def _parse_cli_events(stdout: str) -> tuple[str, str]:
     return "".join(text), error
 
 
-def _call_opencode_cli(prompt: str, timeout: int = 90) -> str:
+def _call_opencode_cli(prompt: str, timeout: int = 90, models: list[str] | None = None) -> str:
     """Free models through the real OpenCode client, which the free tier requires."""
     global _free_quota_exhausted
     if _free_quota_exhausted:
@@ -108,7 +118,7 @@ def _call_opencode_cli(prompt: str, timeout: int = 90) -> str:
     with tempfile.TemporaryDirectory(prefix="nla-opencode-") as workdir:
         with open(os.path.join(workdir, "opencode.json"), "w", encoding="utf-8") as fh:
             json.dump(OPENCODE_CONFIG, fh)
-        for model in free_models()[:MAX_CLI_MODELS]:
+        for model in models or free_models()[:MAX_CLI_MODELS]:
             cmd = [binary, "run", "--standalone", "--archived", "--format", "json", "-m", f"opencode/{model}", prompt]
             try:
                 proc = subprocess.run(cmd, cwd=workdir, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
@@ -117,7 +127,7 @@ def _call_opencode_cli(prompt: str, timeout: int = 90) -> str:
                 continue
             text, error = _parse_cli_events(proc.stdout)
             if text.strip() and not error:
-                print(f"llm: answered by opencode/{model}", file=sys.stderr, flush=True)
+                _answered("_call_opencode_cli", model)
                 return text
             errors.append(f"{model}: {error or proc.stderr.strip()[-200:] or 'empty response'}")
             if "free-limit" in error or "Free usage limit" in error:
@@ -126,11 +136,11 @@ def _call_opencode_cli(prompt: str, timeout: int = 90) -> str:
     raise LLMUnavailable("; ".join(errors) or "no free OpenCode models listed")
 
 
-def _call_gemini(prompt: str, timeout: int = 60) -> str:
+def _call_gemini(prompt: str, timeout: int = 60, models: list[str] | None = None) -> str:
     if not GEMINI_API_KEY:
         raise LLMUnavailable("GEMINI_API_KEY not set")
     errors: list[str] = []
-    for model in dict.fromkeys([GEMINI_MODEL, *GEMINI_FALLBACK_MODELS]):
+    for model in models or dict.fromkeys([GEMINI_MODEL, *GEMINI_FALLBACK_MODELS]):
         try:
             # Key goes in a header, never the URL: request errors quote the URL and end up in public reports.
             resp = _post(
@@ -145,7 +155,7 @@ def _call_gemini(prompt: str, timeout: int = 60) -> str:
             parts = resp.json()["candidates"][0]["content"]["parts"]
             text = "".join(str(p.get("text", "")) for p in parts)
             if text.strip():
-                print(f"llm: answered by {model}", file=sys.stderr, flush=True)
+                _answered("_call_gemini", model)
                 return text
             errors.append(f"{model}: empty response")
         except Exception as exc:
@@ -153,8 +163,11 @@ def _call_gemini(prompt: str, timeout: int = 60) -> str:
     raise LLMUnavailable("; ".join(errors))
 
 
-def complete(prompt: str, accept=None) -> str:
-    """Return the first usable answer. `accept(text)` can reject an answer so the next provider is tried."""
+def complete(prompt: str, accept=None, only: tuple[str, str] | None = None) -> str:
+    """Return the first usable answer. `accept(text)` can reject an answer so the next provider is tried.
+
+    `only` restricts the call to one (provider, model), as recorded in `last_model`.
+    """
     global _consecutive_failures
     if _consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
         raise LLMUnavailable(f"skipped: {_consecutive_failures} calls in a row already failed")
@@ -162,11 +175,14 @@ def complete(prompt: str, accept=None) -> str:
         "opencode": [_call_opencode_api, _call_opencode_cli, _call_gemini],
         "gemini": [_call_gemini],
     }
+    calls = [(fn, {}) for fn in providers.get(LLM_PROVIDER, providers["gemini"])]
+    if only:
+        calls = [(globals()[only[0]], {"models": [only[1]]})]
     errors: list[str] = []
-    for fn in providers.get(LLM_PROVIDER, providers["gemini"]):
+    for fn, kwargs in calls:
         name = fn.__name__.removeprefix("_call_")
         try:
-            text = fn(prompt).strip()
+            text = fn(prompt, **kwargs).strip()
             if text and (accept is None or accept(text)):
                 _consecutive_failures = 0
                 return text

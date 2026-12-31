@@ -37,7 +37,8 @@ def _search(symbol: str) -> dict | None:
     if not stocks:
         return None
     exact = [s for s in stocks if s.get("match") == "EXACT" or str(s.get("ticker", "")).upper() == symbol.upper()]
-    return (exact or stocks)[0]
+    # Never fall back to a similar name: the agents would judge the wrong company.
+    return exact[0] if exact else None
 
 
 def _page_props(slug: str) -> dict:
@@ -82,6 +83,18 @@ def _scalars(obj: dict, keys: tuple) -> dict:
     return {k: obj[k] for k in keys if isinstance(obj.get(k), (int, float))}
 
 
+def _growth(income_rows) -> dict[str, float]:
+    """Revenue and profit growth between the two latest full years."""
+    rows = sorted([r for r in income_rows or [] if r.get("endDate") and str(r.get("displayPeriod", "")).upper() != "TTM"], key=lambda r: r["endDate"], reverse=True)
+    out: dict[str, float] = {}
+    if len(rows) >= 2:
+        for key, label in (("incTrev", "tt_revenue_growth_pct"), ("incNinc", "tt_profit_growth_pct")):
+            new, old = rows[0].get(key), rows[1].get(key)
+            if isinstance(new, (int, float)) and isinstance(old, (int, float)) and old > 0:
+                out[label] = round((new / old - 1) * 100, 1)
+    return out
+
+
 def extract_profile(pp: dict) -> dict:
     out: dict = {}
     quote = pp.get("securityQuote") or {}
@@ -97,6 +110,7 @@ def extract_profile(pp: dict) -> dict:
     out.update(_clean_scorecard(pp.get("scorecard")))
     out.update(_extract_balance(pp.get("balancesheet-normal-annual")))
     income = pp.get("income-normal-annual") or []
+    out.update(_growth(income))
     if income:
         rows = sorted([r for r in income if r.get("endDate")], key=lambda r: r["endDate"], reverse=True)
         latest = {k: v for k, v in rows[0].items() if k.startswith("inc") and isinstance(v, (int, float))}
@@ -137,6 +151,7 @@ def enrich_symbol(symbol: str, refresh: bool = False, ttl_days: int = TTL_DAYS) 
     pp = _page_props(found["slug"])
     profile = extract_profile(pp)
     profile["slug"] = found["slug"]
+    profile["name"] = found.get("name")
     profile["sid"] = found.get("sid")
     profile["sector_search"] = found.get("sector")
     profile["market_cap_cr"] = found.get("marketCap")

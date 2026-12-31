@@ -86,14 +86,14 @@ def log_tranche(
     return len(rows), True
 
 
-def apply_portfolio_limits(entries: list[dict], ledger: pd.DataFrame) -> tuple[list[dict], dict[str, str]]:
-    """Keep entries that fit the portfolio, best momentum first. Returns (kept, {symbol: why it was skipped})."""
+def apply_portfolio_limits(entries: list[dict], ledger: pd.DataFrame, max_new: int | None = None) -> tuple[list[dict], dict[str, str]]:
+    """Keep entries that fit the portfolio, in the order given (best first), up to max_new. Returns (kept, {symbol: why it was skipped})."""
     held = ledger[ledger["status"] == "open"]
     symbols = set(held["symbol"].astype(str))
     sectors = held["sector"].fillna("-").astype(str).value_counts().to_dict()
     kept: list[dict] = []
     skipped: dict[str, str] = {}
-    for e in sorted(entries, key=lambda e: -float(e.get("momentum_score", 0.0))):
+    for e in entries:
         sector = str(e.get("sector", "-"))
         if e["symbol"] in symbols:
             skipped[e["symbol"]] = "already held"
@@ -102,6 +102,8 @@ def apply_portfolio_limits(entries: list[dict], ledger: pd.DataFrame) -> tuple[l
         elif sectors.get(sector, 0) >= MAX_PER_SECTOR:
             name = "stocks with no known sector" if sector == "-" else sector
             skipped[e["symbol"]] = f"sector full ({MAX_PER_SECTOR} in {name})"
+        elif max_new is not None and len(kept) >= max_new:
+            skipped[e["symbol"]] = f"ranked below this week's top {max_new}"
         else:
             kept.append(e)
             symbols.add(e["symbol"])

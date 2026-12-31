@@ -50,6 +50,23 @@ def _load_fundamentals() -> dict[str, dict]:
 import json
 
 
+def side_score(result: dict, side: str) -> str:
+    score = result[side]["score"]
+    return "failed" if score is None else str(score)
+
+
+def _missing_text(result: dict) -> str:
+    return ", ".join(result.get("packet", {}).get("missing_data", [])) or "none"
+
+
+def save_scores(slug: str, last_date: str, results: list[dict], bought: list[str]) -> None:
+    """Keep every score and the exact inputs, so scores can later be checked against real returns."""
+    path = DATA_DIR / "committee" / f"{slug}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [{**r, "bought": r["symbol"] in bought} for r in results]
+    path.write_text(json.dumps({"week": slug, "price_date": last_date, "results": rows}, indent=1, default=str) + "\n", encoding="utf-8")
+
+
 def render_committee(results: list[dict], gated: int) -> list[str]:
     included = sum(1 for r in results if r["decision"] == "INCLUDED")
     lines = [
@@ -58,34 +75,36 @@ def render_committee(results: list[dict], gated: int) -> list[str]:
         "",
         "Candidates must first pass a hard technical gate (uptrend above EMA50/200, RSI 45-78, "
         "extension <=15% over EMA21, plus a BREAKOUT or PULLBACK trigger). Survivors face a two-agent debate: "
-        "a Bull researcher argues for inclusion, a Bear researcher argues to exclude. A deterministic judge rules; "
-        "strong bear vetoes reject the candidate outright.",
+        "a Bull looks for reasons to buy and a Bear for reasons not to, and both score the same question from 0 to 100 "
+        "(50 = no edge over the Nifty 500, 70 = likely to beat it). Stocks averaging above 50 are ranked, and at most the "
+        f"best {entry.MAX_NEW_PER_WEEK} are bought.",
         "",
-        f"Debated {len(results)} of {gated} gate-passers. Outcomes: **{included} included**, "
+        f"Debated {len(results)} of {gated} gate-passers. Outcomes: **{included} approved**, "
         f"{sum(1 for r in results if r['decision'] == 'REJECTED')} rejected, "
         f"{sum(1 for r in results if r['decision'] == 'UNREVIEWED')} not reviewed (LLM failed).",
         "",
-        "| Symbol | Sector | Style | RSI | Ext% | VolRatio | Bull | Bear | Decision |",
+        "| Symbol | Sector | RSI | Ext% | VolRatio | Bull | Bear | Combined | Decision |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in results:
         d = r["gate_detail"]
 
         def side(side_name: str) -> str:
-            s = r[side_name]
-            return f"{s['verdict']}/{s['conviction']}"
+            score = r[side_name]["score"]
+            return "-" if score is None else str(score)
 
         lines.append(
-            f"| {r['symbol']} | {r['sector']} | {r['style']} | {d['rsi']} | {d['ext_pct']} | {d['vol_ratio']} "
-            f"| {side('bull')} | {side('bear')} | {r['decision']} |"
+            f"| {r['symbol']} | {r['sector']} | {d['rsi']} | {d['ext_pct']} | {d['vol_ratio']} "
+            f"| {side('bull')} | {side('bear')} | {'-' if r['combined'] is None else format(r['combined'], 'g')} | {r['decision']} |"
         )
     lines += ["", "**Reasoning, name by name:**", ""]
     for r in results:
         lines += [
             f"- **{r['symbol']} ({r['style']}, decision: {r['decision']})**",
-            f"  - Bull ({r['bull']['conviction']}): {r['bull']['reason']}",
-            f"  - Bear ({r['bear']['conviction']}): {r['bear']['reason']}",
-            f"  - Judge: {r['why']}",
+            f"  - Bull ({side_score(r, 'bull')}): {r['bull']['reason']}",
+            f"  - Bear ({side_score(r, 'bear')}): {r['bear']['reason']}",
+            f"  - Result: {r['why']}",
+            f"  - Data the agents did not have: {_missing_text(r)}",
         ]
     return lines
 
@@ -138,14 +157,14 @@ def render_screen(
     else:
         lines += [
             "**No new entries were added to the paper portfolio this week.** That is a deliberate outcome, not an error.",
-            "The committee debated every qualifying setup and none cleared the bar for a rare, high-conviction entry.",
+            "The committee scored every qualifying setup and none came out above 50 (no edge over the index).",
         ]
         if committee:
             lines.append(
                 f"Of {len(committee)} gate-passing candidates debated: {len(included)} included, {rejected_n} rejected."
             )
     if skipped:
-        lines += ["", "**Approved but not bought (portfolio limits):** " + "; ".join(f"{s} - {why}" for s, why in skipped.items()) + "."]
+        lines += ["", "**Approved but not bought:** " + "; ".join(f"{s} - {why}" for s, why in skipped.items()) + "."]
     if scan_stats.get("fail_counts"):
         fc = ", ".join(f"{k}: {v}" for k, v in sorted(scan_stats["fail_counts"].items(), key=lambda kv: -kv[1]))
         lines += [
@@ -271,7 +290,7 @@ def render_screen(
         "## How to read this report",
         "",
         "- **Sector RS**: equal-weight GICS baskets vs whole-universe average over 21/63/126d from the static sector map.",
-        "- **Entry Committee**: technical gate -> bull/bear agent debate -> deterministic judge. Only INCLUDED names enter the paper ledger.",
+        "- **Entry Committee**: technical gate -> Bull and Bear scores on one shared scale -> best 2 above 50 are bought, within portfolio limits.",
         "- **Prices are unadjusted closes** from NSE bhavcopy / Yahoo.",
         "- Nothing here is investment advice.",
     ]
@@ -325,7 +344,7 @@ def _run(slug: str) -> None:
         quality_map = {}
     ledger = load_ledger()
     held = set(ledger.loc[ledger["status"] == "open", "symbol"].astype(str))
-    committee, gated, scan_stats = entry.run_committee(mom, hist, smap, fundamentals, slug, held=held)
+    committee, gated, scan_stats = entry.run_committee(mom, hist, smap, rs, held=held)
     recs = evaluate(mom.copy(), pd.DataFrame(), smap, hist=hist, rs=rs, memos={}, fundamentals=fundamentals, quality_map=quality_map)
     last_date = str(hist["date"].max())
     prices_last = hist[hist["date"].astype(str) == last_date].set_index("symbol")["close"]
@@ -341,7 +360,7 @@ def _run(slug: str) -> None:
         entries.append(
             {
                 "symbol": symbol,
-                "sector": smap[smap["symbol"] == symbol]["sector"].iloc[0] if symbol in set(smap["symbol"]) else "-",
+                "sector": next(r["sector"] for r in committee if r["symbol"] == symbol),
                 "style": style,
                 "signal_price": float(prices_last[symbol]),
                 "momentum_rank": int(rank_lookup.loc[symbol, "momentum_rank"]) if symbol in rank_lookup.index else 0,
@@ -349,7 +368,7 @@ def _run(slug: str) -> None:
                 "stop_pct": stop_pct_from_vol(vol),
             }
         )
-    entries, skipped = apply_portfolio_limits(entries, ledger)
+    entries, skipped = apply_portfolio_limits(entries, ledger, max_new=entry.MAX_NEW_PER_WEEK)
     scan_stats["skipped"] = skipped
     scan_stats["logged"] = [e["symbol"] for e in entries]
     try:
@@ -357,6 +376,8 @@ def _run(slug: str) -> None:
     except Exception as exc:
         print(f"tranche logging failed: {exc}")
         added = -1
+    if slug not in set(ledger["week"].astype(str)):  # a re-run must not overwrite the scores behind real entries
+        save_scores(slug, last_date, committee, scan_stats["logged"] if added > 0 else [])
     try:
         events = detect_events()
     except Exception:
