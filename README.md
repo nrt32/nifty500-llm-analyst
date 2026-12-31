@@ -40,8 +40,8 @@ announcements ┘            sector relative strength     sector-cycle stage
 Failover chain (`nla/llm_client.py`):
 
 1. **Paid OpenCode model over the API** - only if both `NLA_MODEL` and `OPENCODE_API_KEY` are set. Off by default.
-2. **Free OpenCode models through the OpenCode CLI** (`opencode run`). OpenCode only allows its free tier from its own client, and applies a usage limit. The list of free models is read live from OpenCode (`nla/models.py`, newest first) and saved to `data/reference/opencode_free_models.json` as a backup. Show it with `python -m nla.models`.
-3. **Gemini** (`GEMINI_API_KEY`), trying several flash models.
+2. **Gemini** (`GEMINI_API_KEY`, free tier) - `gemini-flash-lite-latest` first, then other flash models.
+3. **Free OpenCode models through the OpenCode CLI** (`opencode run`). OpenCode only allows its free tier from its own client, and applies a usage limit. The list of free models is read live from OpenCode (`nla/models.py`, newest first) and saved to `data/reference/opencode_free_models.json` as a backup. Show it with `python -m nla.models`.
 
 If every provider fails for a candidate it is marked `UNREVIEWED` and **never bought**, and the weekly workflow turns red.
 

@@ -31,18 +31,19 @@ class Committee(unittest.TestCase):
         self.assertEqual(entry.decide(scored(60), scored(40))[:2], ("REJECTED", 50))
 
     def test_unusable_scores(self):
-        def rows(*r):
-            return json.dumps({"scores": [{"symbol": s, "reason": "r", "score": v} for s, v in r]})
+        def rows(**r):
+            return json.dumps({s: {"reason": "r", "score": v} for s, v in r.items()})
 
-        for text in ("sorry", '{"scores": 5}', rows(("A", 60)), rows(("A", 60), ("C", 5)), rows(("A", 60), ("A", 60), ("B", 5)), rows(("A", 60), ("B", 101)), rows(("A", 60), ("B", True)), rows(("A", 60), ("B", "high"))):
-            self.assertIsNone(entry._parse_scores(text, ["A", "B"]), text)
-        self.assertEqual(entry._parse_scores(rows(("B", 40), ("A", 60)), ["A", "B"])["A"]["score"], 60)
+        for text in ("sorry", "{}", '{"A": 60, "B": 5}', rows(A=60), rows(A=60, C=5), rows(A=60, B=5, C=5), rows(A=60, B=101), rows(A=60, B=True), rows(A=60, B="high")):
+            self.assertIsNone(entry._check_scores(text, ["A", "B"])[0], text)
+        self.assertEqual(entry._check_scores(rows(B=40, A=60), ["A", "B"])[0]["A"]["score"], 60)
+        self.assertIn("missing ['B']", entry._check_scores(rows(A=60), ["A", "B"])[1])
 
     def run_scoring(self, answer):
         """`answer(n, model)` returns "ok", "bad" (malformed) or "down" for the nth call."""
         calls, lock = [], threading.Lock()
 
-        def fake(prompt, accept=None, only=None):
+        def fake(prompt, accept=None, only=None, schema=None):
             with lock:
                 calls.append(only[1])
                 state = answer(len(calls), only[1])
@@ -50,7 +51,7 @@ class Committee(unittest.TestCase):
                 raise (llm_client.UnusableAnswer if state == "bad" else llm_client.LLMUnavailable)(state)
             symbols = sorted("AB", key=lambda s: prompt.index(f'"symbol":"{s}"'))
             # The first stock listed gets a 10 point bonus, to imitate position bias.
-            return json.dumps({"scores": [{"symbol": s, "reason": "r", "score": 60 + 10 * (i == 0)} for i, s in enumerate(symbols)]})
+            return json.dumps({s: {"reason": "r", "score": 60 + 10 * (i == 0)} for i, s in enumerate(symbols)})
 
         with mock.patch.object(llm_client, "complete", fake), mock.patch.object(llm_client, "model_chain", return_value=[("p", "one"), ("p", "two")]):
             return entry.score_all([{"symbol": "A"}, {"symbol": "B"}]), calls

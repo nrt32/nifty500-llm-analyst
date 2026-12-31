@@ -55,10 +55,11 @@ def model_chain() -> list[tuple[str, str]]:
     if LLM_PROVIDER == "opencode":
         if MODEL and OPENCODE_API_KEY:
             chain.append(("_call_opencode_api", MODEL))
-        if shutil.which("opencode") and not _free_quota_exhausted:
-            chain += [("_call_opencode_cli", m) for m in free_models()[:MAX_CLI_MODELS]]
     if GEMINI_API_KEY:
         chain += [("_call_gemini", m) for m in dict.fromkeys([GEMINI_MODEL, *GEMINI_FALLBACK_MODELS])]
+    # Last, because the free tier is usually refused on shared servers and its models change often.
+    if LLM_PROVIDER == "opencode" and shutil.which("opencode") and not _free_quota_exhausted:
+        chain += [("_call_opencode_cli", m) for m in free_models()[:MAX_CLI_MODELS]]
     return chain
 
 
@@ -153,9 +154,12 @@ def _call_opencode_cli(prompt: str, timeout: int = 120, models: list[str] | None
     raise LLMUnavailable("; ".join(errors) or "no free OpenCode models listed")
 
 
-def _call_gemini(prompt: str, timeout: int = 120, models: list[str] | None = None) -> str:
+def _call_gemini(prompt: str, timeout: int = 120, models: list[str] | None = None, schema: dict | None = None) -> str:
     if not GEMINI_API_KEY:
         raise LLMUnavailable("GEMINI_API_KEY not set")
+    generation: dict = {"temperature": 0.2}
+    if schema:
+        generation |= {"responseMimeType": "application/json", "responseSchema": schema}
     errors: list[str] = []
     for model in models or dict.fromkeys([GEMINI_MODEL, *GEMINI_FALLBACK_MODELS]):
         try:
@@ -163,11 +167,11 @@ def _call_gemini(prompt: str, timeout: int = 120, models: list[str] | None = Non
             resp = _post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                 {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY},
-                {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.2}},
+                {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": generation},
                 timeout,
             )
             if resp.status_code >= 400:
-                errors.append(f"{model} {resp.status_code}: {' '.join(resp.text.split())[:200]}")
+                errors.append(f"{model} {resp.status_code}: {' '.join(resp.text.split())[:600]}")
                 continue
             parts = resp.json()["candidates"][0]["content"]["parts"]
             text = "".join(str(p.get("text", "")) for p in parts)
@@ -180,7 +184,7 @@ def _call_gemini(prompt: str, timeout: int = 120, models: list[str] | None = Non
     raise LLMUnavailable("; ".join(errors))
 
 
-def complete(prompt: str, accept=None, only: tuple[str, str] | None = None) -> str:
+def complete(prompt: str, accept=None, only: tuple[str, str] | None = None, schema: dict | None = None) -> str:
     """Return the first usable answer. `accept(text)` can reject an answer so the next provider is tried.
 
     `only` restricts the call to one (provider, model), as recorded in `last_model`.
@@ -199,6 +203,8 @@ def complete(prompt: str, accept=None, only: tuple[str, str] | None = None) -> s
     unusable = False
     for fn, kwargs in calls:
         name = fn.__name__.removeprefix("_call_")
+        if schema and fn is _call_gemini:
+            kwargs = {**kwargs, "schema": schema}
         try:
             text = fn(prompt, **kwargs).strip()
             if text and (accept is None or accept(text)):

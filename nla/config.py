@@ -24,7 +24,9 @@ def env(name: str, default: str | None = None) -> str | None:
 LLM_PROVIDER = env("NLA_LLM_PROVIDER", "opencode")
 # Optional paid OpenCode model. Unset = free models, discovered live (nla/models.py).
 MODEL = env("NLA_MODEL")
-GEMINI_MODEL = env("NLA_GEMINI_MODEL", "gemini-flash-latest")
+# Lite first: the bigger flash model is often overloaded and has a small free quota, and
+# using the same model every week keeps saved scores comparable.
+GEMINI_MODEL = env("NLA_GEMINI_MODEL", "gemini-flash-lite-latest")
 OPENCODE_BASE_URL = env("OPENCODE_BASE_URL", "https://opencode.ai/zen/v1")
 OPENCODE_API_KEY = env("OPENCODE_API_KEY")
 GEMINI_API_KEY = env("GEMINI_API_KEY")
